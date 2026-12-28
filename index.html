@@ -80,7 +80,7 @@ input,select{font:16px system-ui,sans-serif;background:#0b1422;color:var(--ink);
 #navT{font-size:17px;font-weight:600;line-height:1.25}
 #navL{margin-top:8px;display:none;gap:6px;justify-content:center;background:#0a4d32;border-radius:10px;padding:6px 8px}
 #navL span{min-width:38px;height:42px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:#fff;background:#13804f;border:2px solid #fff;line-height:1}
-#navL span.no{opacity:.35;background:transparent;border-color:#ffffff80}
+#navL .fd{align-self:center;color:#fff;font-size:14px;font-weight:700;margin-left:4px}#navL span.no{opacity:.35;background:transparent;border-color:#ffffff80}
 #navN{margin-top:8px;background:#0a4d32;border-radius:10px;padding:6px 10px;font-size:14px;display:none}
 #navB{display:none;position:absolute;left:0;right:0;bottom:0;z-index:8;background:var(--pn);border-radius:18px 18px 0 0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px #0009;align-items:center;gap:12px}
 #navB .t{flex:1}
@@ -767,7 +767,7 @@ function verificaPed(){
 let climaT=0,climaH=null;
 function mostraClima(){const el=$('clima');if(!el.innerHTML){climaT=0;clima();toast('Buscando o tempo agora...');return}clearTimeout(climaH);el.classList.remove('vai');el.style.top=(navegando&&$('nav').offsetHeight?($('nav').offsetTop+$('nav').offsetHeight+12):150)+'px';el.style.display='block';
   climaH=setTimeout(()=>{el.classList.add('vai');climaH=setTimeout(()=>{el.style.display='none';el.classList.remove('vai')},750)},6000)}
-$('bClima').onclick=$('bClima2').onclick=()=>{if(!meuPos&&map){const m=map.getCenter();meuPos=meuPos||null;if(!meuPos){climaPos={lat:m.lat,lon:m.lng}}}mostraClima()};
+$('bClima').onclick=$('bClima2').onclick=()=>{const ce=$('clima');if(ce.style.display==='block'&&!ce.classList.contains('vai')){clearTimeout(climaH);ce.style.display='none';return}if(!meuPos&&map){const m=map.getCenter();meuPos=meuPos||null;if(!meuPos){climaPos={lat:m.lat,lon:m.lng}}}mostraClima()};
 $('bRadAdd').onclick=$('bRadAdd2').onclick=()=>$('bMarcarGps').onclick();
 $('clima').onclick=()=>{clearTimeout(climaH);$('clima').classList.add('vai');setTimeout(()=>{$('clima').style.display='none';$('clima').classList.remove('vai')},750)};
 let climaPos=null;
@@ -1001,7 +1001,7 @@ function aplicaTrf(){$('bTrf').classList.toggle('on',!!(CFG.tt&&CFG.trf));try{co
 $('bTrf').onclick=()=>{if(!CFG.tt){toast('Para ver o trânsito, cole a chave da TomTom em Ajustes.',5000);abreMenu('ajustes');return}CFG.trf=!CFG.trf;salvaCfg();aplicaTrf()};
 async function trafegoRota(o){TRF=null;if(!CFG.tt||!['carro','moto','onibus'].includes(CFG.modo)||!online()||!rota)return;
   try{const tm={carro:'car',moto:'motorcycle',onibus:'bus'}[CFG.modo];const c=rota.geometry.coordinates,a=c[0],b=c[c.length-1];
-    const j=await (await fetchT(`https://api.tomtom.com/routing/1/calculateRoute/${a[1]},${a[0]}:${b[1]},${b[0]}/json?key=${CFG.tt}&traffic=true&travelMode=${tm}&routeType=fastest&computeTravelTimeFor=all`,null,15000)).json();
+    const j=await (await fetchT(`https://api.tomtom.com/routing/1/calculateRoute/${a[1]},${a[0]}:${b[1]},${b[0]}/json?key=${CFG.tt}&traffic=true&travelMode=${tm}&routeType=fastest&computeTravelTimeFor=all&sectionType=lanes`,null,15000)).json();try{faixasTT(j)}catch(e){}
     const sm=j.routes&&j.routes[0]&&j.routes[0].summary;if(!sm)return;
     const fator=sm.noTrafficTravelTimeInSeconds?Math.max(1,sm.travelTimeInSeconds/sm.noTrafficTravelTimeInSeconds):1;
     TRF={fator,atraso:Math.max(0,sm.trafficDelayInSeconds||0),tt:sm.travelTimeInSeconds,cor:fator<1.08?'#34c77b':fator<1.25?'#f2c230':'#ff5b5b'};
@@ -1038,7 +1038,7 @@ async function calcRota(){
 }
 function aplicaRota(r,ajusta){
   try{
-    rota=r;corrRota(rota);passoNav.ni=0;rotaCoords=rota.geometry.coordinates;passoIdx=0;ultFalaPasso=-1;
+    rota=r;corrRota(rota);passoNav.ni=0;rotaCoords=rota.geometry.coordinates;passoIdx=0;ultFalaPasso=-1;try{montaFaixas()}catch(e){FXL=[]}
     map.getSource('rota').setData({type:'Feature',geometry:rota.geometry,properties:{}});
     desenhaRad();
     const nr=todos().filter(r=>r.naRota).length;
@@ -1072,8 +1072,21 @@ function textoPasso(s){
 }
 function passos(){return rota?rota.legs.flatMap((l,li)=>l.steps.map(s=>({t:s.maneuver.type==='arrive'&&li<rota.legs.length-1?'Você chegou à parada '+(li+1):textoPasso(s),d:s.distance,loc:s.maneuver.location,m:s.maneuver,lanes:(s.intersections&&s.intersections[0]&&s.intersections[0].lanes)||null}))):[]}
 const SETA_F={'straight':'↑','slight right':'↗','right':'↱','sharp right':'↘','slight left':'↖','left':'↰','sharp left':'↙','uturn':'↶','none':'↑'};
+let FXL=[],CUM=[],faixaFalada=-1;
+function infoF(fx){return fx&&fx.length>=2&&fx.some(l=>l.valid)&&!fx.every(l=>l.valid)}
+function ciPerto(lat,lon,de){let bi=-1,bd=40;for(let i=Math.max(0,de);i<rotaCoords.length;i++){const q=dist(lat,lon,rotaCoords[i][1],rotaCoords[i][0]);if(q<bd){bd=q;bi=i}if(bi>=0&&q>400)break}return bi}
+function montaFaixas(){FXL=[];CUM=[0];faixaFalada=-1;if(!rotaCoords)return;for(let i=1;i<rotaCoords.length;i++)CUM.push(CUM[i-1]+dist(rotaCoords[i-1][1],rotaCoords[i-1][0],rotaCoords[i][1],rotaCoords[i][0]));
+  let de=0;(rota.legs||[]).forEach(l=>(l.steps||[]).forEach(st=>(st.intersections||[]).forEach(it=>{if(!infoF(it.lanes))return;const ci=ciPerto(it.location[1],it.location[0],Math.max(0,de-5));if(ci<0)return;de=ci;FXL.push({ci,lanes:it.lanes,src:'osm'})})));}
+const DIR_TT={STRAIGHT:'straight',SLIGHT_RIGHT:'slight right',RIGHT:'right',SHARP_RIGHT:'sharp right',SLIGHT_LEFT:'slight left',LEFT:'left',SHARP_LEFT:'sharp left',U_TURN:'uturn'};
+function faixasTT(j){const r=j.routes&&j.routes[0];if(!r||!rotaCoords)return;const pts=(r.legs||[]).flatMap(l=>l.points||[]);let de=0,n=0;
+  (r.sections||[]).filter(x=>x.sectionType==='LANES'&&x.lanes).forEach(x=>{const p=pts[x.startPointIndex];if(!p)return;const lanes=x.lanes.map(l=>({valid:!!l.follow,indications:(l.directions||['STRAIGHT']).map(d=>DIR_TT[d]||'straight')}));if(!infoF(lanes))return;
+    const ci=ciPerto(p.latitude,p.longitude,Math.max(0,de-5));if(ci<0)return;de=ci;if(FXL.some(f=>Math.abs(CUM[f.ci]-CUM[ci])<80))return;FXL.push({ci,lanes,src:'tt'});n++});
+  FXL.sort((a,b)=>a.ci-b.ci)}
+function faixaAdiante(ni){for(let k=0;k<FXL.length;k++){const f=FXL[k],dd=CUM[f.ci]-CUM[ni];if(dd<-15)continue;if(dd>1500)return null;return {k,f,dd:Math.max(0,dd)}}return null}
+function falaFaixa(fx){const v=fx.map(l=>l.valid),n=v.length,a=v.indexOf(true),b=v.lastIndexOf(true);if(a<0)return '';
+  if(a===0&&b<n-1)return b===0?'mantenha-se na faixa da esquerda':'mantenha-se nas faixas da esquerda';if(b===n-1&&a>0)return a===n-1?'mantenha-se na faixa da direita':'mantenha-se nas faixas da direita';return 'mantenha-se nas faixas do meio'}
 function mostraFaixas(fx,d){const el=$('navL');if(!fx||!fx.length||fx.length<2||d>1200||!fx.some(l=>l.valid)||fx.every(l=>l.valid)){el.style.display='none';return}
-  el.innerHTML=fx.map(l=>`<span class="${l.valid?'':'no'}">${(l.indications||['straight']).map(i=>SETA_F[i]||'↑').join('')}</span>`).join('');el.style.display='flex'}
+  el.innerHTML=fx.map(l=>`<span class="${l.valid?'':'no'}">${(l.indications||['straight']).map(i=>SETA_F[i]||'↑').join('')}</span>`).join('')+(d>60?`<b class="fd">${fmtD(d)}</b>`:'');el.style.display='flex'}
 const ROT={'straight':0,'slight right':40,'right':90,'sharp right':135,'uturn':180,'sharp left':-135,'left':-90,'slight left':-40};
 function iconePasso(m){
   if(!m)return '';
@@ -1103,7 +1116,7 @@ function passoNav(){
   try{map.getSource('rota').setData({type:'Feature',geometry:{type:'LineString',coordinates:[[meuPos.lon,meuPos.lat]].concat(rotaCoords.slice(ni+1))},properties:{}})}catch(e){}
   let rest=0;for(let i=ni+1;i<rotaCoords.length;i++)rest+=dist(rotaCoords[i-1][1],rotaCoords[i-1][0],rotaCoords[i][1],rotaCoords[i][0]);
   const seg=(rota.distance?rota.duration*rest/rota.distance:0)*(TRF?TRF.fator:1),cheg=new Date(Date.now()+seg*1000);
-  $('navI').innerHTML=iconePasso(prox.m);mostraFaixas(prox.lanes,d);$('navD').textContent=fmtD(d);$('navT').textContent=prox.t;
+  $('navI').innerHTML=iconePasso(prox.m);{const fa=faixaAdiante(ni);if(fa){mostraFaixas(fa.f.lanes,fa.dd);if(fa.dd<600&&faixaFalada!==fa.k){faixaFalada=fa.k;const t=falaFaixa(fa.f.lanes);if(t&&$('rpop').style.display!=='flex')fala('Em '+fmtD(fa.dd).replace(' m',' metros')+', '+t)}}else mostraFaixas(prox.lanes,d)}$('navD').textContent=fmtD(d);$('navT').textContent=prox.t;
   const depois=ps[passoIdx+1];if(depois&&prox.d<400&&!prox.t.startsWith('Você chegou')){$('navN').style.display='block';$('navN').textContent='Depois: '+depois.t}else $('navN').style.display='none';
   $('nbT').textContent=fmtT(seg);$('nbT').style.color=TRF?TRF.cor:'';if(!velhaRota)$('nbS').textContent=fmtD(rest)+' · chegada '+cheg.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   if(d<220&&ultFalaPasso!==passoIdx){ultFalaPasso=passoIdx;if($('rpop').style.display!=='flex')fala('Em '+fmtD(d).replace(' m',' metros')+', '+prox.t)}
