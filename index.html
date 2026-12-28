@@ -111,7 +111,7 @@ body.nav #bLoc{display:none}
 .eu{width:90px;height:90px;position:relative;pointer-events:none}
 .eu .cone{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from -32deg,rgba(26,115,232,.45),rgba(26,115,232,.08) 64deg,transparent 64deg);-webkit-mask:radial-gradient(circle,#000 0 62%,transparent 63%);mask:radial-gradient(circle,#000 0 62%,transparent 63%);display:none}
 .eu .dot{position:absolute;left:50%;top:50%;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 1px 5px #0007}
-#bMovel{display:none;position:absolute;left:10px;bottom:104px;z-index:8;background:#3b2a6b;color:#fff;font-weight:700;box-shadow:0 4px 14px #0008}body.nav #bMovel{display:block}
+#bMovel{display:none;position:absolute;left:10px;bottom:104px;z-index:8;background:#3b2a6b;color:#fff;font-weight:700;box-shadow:0 4px 14px #0008}body.nav #bMovel{display:none!important}body.nav #bHud{display:none!important}#rpop .x{position:absolute;top:-12px;right:-10px;width:34px;height:34px;min-height:34px;padding:0;border-radius:50%;background:#fff;color:#111;font-size:18px;font-weight:900;border:2px solid #0008}#rpop{position:absolute}
 #recentra{display:none;position:absolute;right:10px;bottom:104px;z-index:8;box-shadow:0 4px 14px #0008}
 #fix{position:absolute;top:64px;left:10px;right:70px;max-width:620px;z-index:5;display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
 #fix::-webkit-scrollbar{display:none}
@@ -178,8 +178,8 @@ body.nav .maplibregl-ctrl-bottom-left,body.nav .maplibregl-ctrl-bottom-right{dis
 <div id="fix"></div>
 <div id="card"><div class="ch"><div><b id="cN"></b><small id="cE"></small><small id="cH" style="display:none;font-weight:600;margin-top:3px"></small></div><button id="cX" aria-label="Fechar">✕</button></div><div id="cModo"></div><div id="cR" class="mut"></div><div id="cAlt"></div><div class="row"><button class="g" id="cIr" disabled>▶ Iniciar</button><button id="cRota">Partida e passos</button></div><div class="row"><button id="cPark">🅿️ Estacionar perto</button><button id="cFix">☆ Salvar lugar</button></div></div>
 <button id="bLoc" aria-label="Voltar para a minha posição"></button>
-<button class="g" id="recentra">◎ Centralizar</button><button id="bHud">🪟 Para-brisa</button><div id="dir"><button id="bRadAdd2" title="Marcar radar aqui">📷</button><button id="bClima2" title="Tempo agora">⛅</button><button id="bShare2" title="Compartilhar">📤</button><button id="bFx2" title="Cadastrar faixas aqui">🛣️</button></div><div id="clima"></div><div id="hudp"><div class="in" id="hudIn"><div class="al" id="hAl"></div><div class="sp" id="hSp">0</div><div class="ds" id="hDs"></div><div class="ins" id="hIns"></div></div><div class="bt"><button id="hEsp">Espelhar</button><button id="hSai">Sair</button></div></div><button id="bMovel">🚓 Radar móvel aqui</button>
-<div id="rpop"><div class="lim" id="rpL">60</div><div class="mid"><small id="rpK">Radar fixo</small><b id="rpD">300 m</b><div class="bar"><i id="rpB"></i></div></div><div class="spd"><b id="rpV">0</b><small>km/h</small></div></div>
+<button class="g" id="recentra">◎ Centralizar</button><button id="bHud">🪟 Para-brisa</button><div id="dir"><button id="bRadAdd2" title="Marcar radar aqui">📷</button><button id="bClima2" title="Tempo agora">⛅</button><button id="bShare2" title="Compartilhar">📤</button><button id="bFx2" title="Cadastrar faixas aqui">🛣️</button><button id="bMovel2" title="Avisar radar móvel aqui">🚓</button><button id="bHud2" title="Para-brisa">🪟</button></div><div id="clima"></div><div id="hudp"><div class="in" id="hudIn"><div class="al" id="hAl"></div><div class="sp" id="hSp">0</div><div class="ds" id="hDs"></div><div class="ins" id="hIns"></div></div><div class="bt"><button id="hEsp">Espelhar</button><button id="hSai">Sair</button></div></div><button id="bMovel">🚓 Radar móvel aqui</button>
+<div id="rpop"><button class="x" id="rpX" title="Fechar">✕</button><div class="lim" id="rpL">60</div><div class="mid"><small id="rpK">Radar fixo</small><b id="rpD">300 m</b><div class="bar"><i id="rpB"></i></div></div><div class="spd"><b id="rpV">0</b><small>km/h</small></div></div>
 <div id="rede">Sem internet: usando mapas baixados</div>
 <div id="fab">
   <button id="bGps" title="Minha posição" style="display:none">GPS</button>
@@ -601,7 +601,7 @@ let MOV=(()=>{try{return JSON.parse(localStorage.mrMov||'[]')}catch(e){return []
 function movVivos(){const a=Date.now();return MOV.filter(r=>a-r.t<4*3600*1000).map(r=>Object.assign({},r,{lim:0,dir:'',src:'movel'}))}
 function guardaMov(j){try{const l=JSON.parse(j);if(Array.isArray(l)){MOV=l;localStorage.mrMov=JSON.stringify(MOV);desenhaRad()}}catch(e){}}
 function buscaMov(){if(Date.now()-movT<300000||!online()||!(window.google&&google.script))return;movT=Date.now();google.script.run.withSuccessHandler(guardaMov).withFailureHandler(()=>{}).listarMoveis()}
-$('bMovel').onclick=()=>{if(!meuPos)return toast('Sem GPS agora.');const r={id:'mv'+Date.now(),lat:meuPos.lat,lon:meuPos.lon,t:Date.now()};MOV.push(r);try{localStorage.mrMov=JSON.stringify(MOV)}catch(e){};desenhaRad();toast('Radar móvel marcado aqui por 4 horas.');
+$('bMovel').onclick=()=>{if(!meuPos)return toast('Sem GPS agora.');const r={id:'mv'+Date.now(),lat:meuPos.lat,lon:meuPos.lon,t:Date.now()};MOV.push(r);FECH[r.id]=1;try{localStorage.mrMov=JSON.stringify(MOV)}catch(e){};desenhaRad();toast('Radar móvel marcado aqui por 4 horas.');
   if(window.google&&google.script&&online())google.script.run.withSuccessHandler(guardaMov).withFailureHandler(()=>{}).avisarMovel(r.lat,r.lon)};
 function todos(){buscaMov();return RAD.concat(MEUS,movVivos())}
 function desenhaRad(){
@@ -666,7 +666,7 @@ $('bBuscarRad').onclick=async()=>{
   try{const n=await baixaRadares([bb.getWest(),bb.getSouth(),bb.getEast(),bb.getNorth()]);toast(n+' radares encontrados nesta área.')}catch(e){toast(e.message,5000)}
 };
 function marca(lat,lon){
-  MEUS.push({id:'m'+Date.now(),lat,lon,lim:parseLim($('novoLim').value),dir:'',src:'meu'});
+  const nid='m'+Date.now();FECH[nid]=1;MEUS.push({id:nid,lat,lon,lim:parseLim($('novoLim').value),dir:'',src:'meu'});
   salvaMeus();desenhaRad();toast('Radar marcado.');
 }
 $('bMarcarGps').onclick=()=>{if(!meuPos)return toast('Ainda sem posição do GPS. Toque em GPS primeiro.');marca(meuPos.lat,meuPos.lon)};
@@ -769,7 +769,8 @@ let climaT=0,climaH=null;
 function mostraClima(){const el=$('clima');if(!el.innerHTML){climaT=0;clima();toast('Buscando o tempo agora...');return}clearTimeout(climaH);el.classList.remove('vai');el.style.top=(navegando&&$('nav').offsetHeight?($('nav').offsetTop+$('nav').offsetHeight+12):150)+'px';el.style.display='block';
   climaH=setTimeout(()=>{el.classList.add('vai');climaH=setTimeout(()=>{el.style.display='none';el.classList.remove('vai')},750)},6000)}
 $('bClima').onclick=$('bClima2').onclick=()=>{const ce=$('clima');if(ce.style.display==='block'&&!ce.classList.contains('vai')){clearTimeout(climaH);ce.style.display='none';return}if(!meuPos&&map){const m=map.getCenter();meuPos=meuPos||null;if(!meuPos){climaPos={lat:m.lat,lon:m.lng}}}mostraClima()};
-$('bRadAdd').onclick=$('bRadAdd2').onclick=()=>$('bMarcarGps').onclick();
+$('bRadAdd').onclick=$('bRadAdd2').onclick=()=>{if(popAberto())return fechaPopRad();$('bMarcarGps').onclick()};
+$('bMovel2').onclick=()=>{if(popAberto())return fechaPopRad();$('bMovel').onclick()};$('bHud2').onclick=()=>$('bHud').onclick();
 $('clima').onclick=()=>{clearTimeout(climaH);$('clima').classList.add('vai');setTimeout(()=>{$('clima').style.display='none';$('clima').classList.remove('vai')},750)};
 let climaPos=null;
 async function clima(){
@@ -802,9 +803,10 @@ function verificaRadar(){
   let alvo=null,md=1e9;const pp=posPrev();
   for(const r of todos()){
     const d=dist(pp.lat,pp.lon,r.lat,r.lon);
-    if(d>CFG.dist*1.6+300){delete alertados[r.id];continue}
+    if(d>CFG.dist*1.6+300){delete alertados[r.id];delete FECH[r.id];continue}if(FECH[r.id])continue;
     const dl=(meuPos.v||0)>80?Math.max(CFG.dist,CFG.distR||1000):CFG.dist;if(d<=dl&&d<md&&aFrente(r)){md=d;alvo=r}
   }
+  verificaRadar.alvo=alvo?alvo.id:null;
   if(!alvo){if(!testeRad)escondePop();return}
   const lim=+alvo.lim||0,acima=!!lim&&meuPos.v>lim+CFG.tol;
   if(CFG.soAcima&&lim&&!acima){if(!testeRad)escondePop();return}
@@ -813,7 +815,10 @@ function verificaRadar(){
   if(!alertados[alvo.id]){alertados[alvo.id]=1;avisa('Radar a '+fmtD(md).replace(' m',' metros').replace(' km',' quilômetros')+(lim?', limite '+lim:''))}
   else if(acima&&alertados[alvo.id]===1){alertados[alvo.id]=2;avisa('Reduza a velocidade')}
 }
-let testeRad=false;
+let testeRad=false;const FECH={};
+function fechaPopRad(){if(verificaRadar.alvo)FECH[verificaRadar.alvo]=1;escondePop()}
+function popAberto(){return $('rpop').style.display==='flex'}
+$('rpX').onclick=e=>{e.stopPropagation();fechaPopRad()};
 function mostraPop(lim,d,v,tipo){
   const pop=$('rpop'),vel=$('vel'),acima=!!lim&&v>lim+CFG.tol;
   pop.style.display='flex';pop.style.top=(navegando&&$('nav').offsetHeight?($('nav').offsetTop+$('nav').offsetHeight+10):150)+'px';pop.classList.toggle('over',acima);pop.classList.toggle('sem',!lim);
@@ -930,7 +935,11 @@ $('carTipo').onclick=e=>{const t=e.target.dataset.ct;if(!t)return;CAR.tipo=t;$('
 $('carOk').onclick=()=>{const pl=$('carPlaca').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(pl&&!/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(pl))return toast('Placa inválida. Use o formato ABC1D23 ou ABC1234.');CAR.modelo=$('carModelo').value.trim();CAR.placa=pl;try{localStorage.mrCar=JSON.stringify(CAR)}catch(e){};desenhaCar();toast('Veículo salvo.')};
 const FIX_PADRAO=[{n:'Casa',ic:'🏠'},{n:'Trabalho',ic:'💼'},{n:'Lugar 3',ic:'⭐'},{n:'Lugar 4',ic:'⭐'},{n:'Lugar 5',ic:'⭐'}];
 let FIX=(()=>{try{const l=JSON.parse(localStorage.mrFix||'null');if(Array.isArray(l)&&l.length===5)return l}catch(e){}return FIX_PADRAO.map(x=>Object.assign({},x))})();
-const salvaFix=()=>{try{localStorage.mrFix=JSON.stringify(FIX)}catch(e){}desenhaFix()};
+const salvaFix=()=>{try{localStorage.mrFix=JSON.stringify(FIX)}catch(e){}desenhaFix();guardaNuvem('fix',FIX)};
+function guardaNuvem(k,v){if(window.google&&google.script)google.script.run.withFailureHandler(()=>{}).salvarDado(k,JSON.stringify(v))}
+function leNuvem(){if(!(window.google&&google.script&&online()))return;
+  google.script.run.withSuccessHandler(j=>{try{const sv=JSON.parse(j||'null');const temL=FIX.some(f=>f.lat!=null);if(Array.isArray(sv)&&sv.length===5&&sv.some(f=>f.lat!=null)&&!temL){FIX=sv;localStorage.mrFix=JSON.stringify(FIX);desenhaFix()}else if(temL)guardaNuvem('fix',FIX)}catch(e){}}).withFailureHandler(()=>{}).lerDado('fix');
+  google.script.run.withSuccessHandler(j=>{try{const sv=JSON.parse(j||'null');if(Array.isArray(sv)&&sv.length&&!MFX.length){MFX=sv;localStorage.mrFaixas=JSON.stringify(MFX);fxLista()}else if(MFX.length)guardaNuvem('faixas',MFX)}catch(e){}}).withFailureHandler(()=>{}).lerDado('faixas')}
 function desenhaFix(){
   $('fix').innerHTML=FIX.map((f,i)=>`<button data-fx="${i}" class="${f.lat==null?'vazio':''}">${esc(f.ic||'⭐')} ${esc(f.n)}${f.lat==null?' +':''}</button>`).join('');
   $('fixL').innerHTML=FIX.map((f,i)=>`<div class="item"><input data-fn="${i}" value="${esc(f.n)}" maxlength="24"><small class="mut">${f.lat==null?'Ainda não salvo':esc(f.end||(f.lat.toFixed(5)+', '+f.lon.toFixed(5)))}</small><div class="row"><button data-fg="${i}">📍 Minha posição (GPS)</button><button data-fm="${i}">Centro do mapa</button>${destino?`<button data-fd="${i}">Destino escolhido</button>`:''}${f.lat!=null?`<button data-fa="${i}">Apagar</button>`:''}</div></div>`).join('');
@@ -1093,10 +1102,10 @@ $('fxN').onclick=e=>{const n=+e.target.dataset.n;if(!n)return;const ok=[],ind=[]
 $('fxL').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.a!=null){const i=+b.dataset.a;FXE.ind[i]=IND_C[(IND_C.indexOf(FXE.ind[i])+1)%IND_C.length]}else if(b.dataset.t!=null){const i=+b.dataset.t;FXE.ok[i]=!FXE.ok[i]}fxDesenha()};
 $('fxNo').onclick=()=>{$('fxp').style.display='none'};
 $('fxOk').onclick=()=>{if(!FXE.ok.some(v=>v))return toast('Marque pelo menos uma faixa para seguir.');if(FXE.ok.every(v=>v))return toast('Se todas as faixas servem, não precisa cadastrar. Marque como "Não" a que você não deve pegar.',5000);
-  MFX.push({lat:+FXE.lat.toFixed(6),lon:+FXE.lon.toFixed(6),brg:FXE.brg!=null?Math.round(FXE.brg):null,ok:FXE.ok,ind:FXE.ind,nome:$('fxNome').value.trim()||'Faixas '+(MFX.length+1),t:Date.now()});localStorage.mrFaixas=JSON.stringify(MFX);$('fxp').style.display='none';fxLista();
+  MFX.push({lat:+FXE.lat.toFixed(6),lon:+FXE.lon.toFixed(6),brg:FXE.brg!=null?Math.round(FXE.brg):null,ok:FXE.ok,ind:FXE.ind,nome:$('fxNome').value.trim()||'Faixas '+(MFX.length+1),t:Date.now()});localStorage.mrFaixas=JSON.stringify(MFX);guardaNuvem('faixas',MFX);$('fxp').style.display='none';fxLista();
   if(rotaCoords){try{montaFaixas()}catch(e){}}toast('Faixas salvas. A navegação vai mostrar neste ponto.',4000)};
 function fxLista(){$('fxLista').innerHTML=MFX.length?MFX.map((f,i)=>`<div><span>${f.nome.replace(/</g,'&lt;')} · ${f.ok.map((v,k)=>v?(SETA_F[f.ind[k]]||'↑'):'✕').join(' ')}</span><span><button data-v="${i}">Ver</button> <button data-x="${i}">Apagar</button></span></div>`).join(''):'Nenhuma faixa cadastrada ainda.'}
-$('fxLista').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v!=null){const f=MFX[+b.dataset.v];fechaMenu();map.flyTo({center:[f.lon,f.lat],zoom:17})}else if(b.dataset.x!=null){const i=+b.dataset.x;if(await modal('Apagar faixas','Apagar "'+MFX[i].nome+'"?','Apagar')){MFX.splice(i,1);localStorage.mrFaixas=JSON.stringify(MFX);fxLista();if(rotaCoords){try{montaFaixas()}catch(e){}}}}};
+$('fxLista').onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v!=null){const f=MFX[+b.dataset.v];fechaMenu();map.flyTo({center:[f.lon,f.lat],zoom:17})}else if(b.dataset.x!=null){const i=+b.dataset.x;if(await modal('Apagar faixas','Apagar "'+MFX[i].nome+'"?','Apagar')){MFX.splice(i,1);localStorage.mrFaixas=JSON.stringify(MFX);guardaNuvem('faixas',MFX);fxLista();if(rotaCoords){try{montaFaixas()}catch(e){}}}}};
 $('bFx').onclick=()=>{fechaMenu();fxAbre()};$('bFx2').onclick=fxAbre;setTimeout(fxLista,0);
 function infoF(fx){return fx&&fx.length>=2&&fx.some(l=>l.valid)&&!fx.every(l=>l.valid)}
 function ciPerto(lat,lon,de){let bi=-1,bd=40;for(let i=Math.max(0,de);i<rotaCoords.length;i++){const q=dist(lat,lon,rotaCoords[i][1],rotaCoords[i][0]);if(q<bd){bd=q;bi=i}if(bi>=0&&q>400)break}return bi}
@@ -1329,7 +1338,7 @@ $('bLoc').onclick=()=>{
   else{modoLoc=1;map.easeTo({center:[meuPos.lon,meuPos.lat],bearing:0,pitch:0,duration:700})}
   marcaLoc();
 };
-marcaLoc();desenhaFix();desenhaCar();desenhaModo();
+marcaLoc();desenhaFix();desenhaCar();desenhaModo();setTimeout(leNuvem,1200);
 $('bGps').onclick=()=>{ligaGps();seguir=!seguir||!meuPos;$('bGps').classList.toggle('on',seguir);if(meuPos&&map)map.easeTo({center:[meuPos.lon,meuPos.lat],zoom:Math.max(map.getZoom(),16.5)})};
 $('bSat').onclick=()=>{CFG.sat=!CFG.sat;salvaCfg();aplicaSat()};
 $('bRad').onclick=()=>{$('bRad').classList.toggle('on');desenhaRad()};
