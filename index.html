@@ -38,7 +38,9 @@ input,select{font:16px system-ui,sans-serif;background:#0b1422;color:var(--ink);
 #res .chips{display:flex;gap:8px;overflow-x:auto;padding:4px 12px 10px;cursor:default}
 #res .chips button{flex:none;border:1px solid var(--line);background:var(--pn2);color:var(--tx,#fff);border-radius:18px;padding:7px 12px;font-size:13px;cursor:pointer}
 #hudp{position:fixed;inset:0;z-index:50;background:#000;color:#fff;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;font-family:system-ui,sans-serif}#hudp.on{display:flex}#hudp .in{display:flex;flex-direction:column;align-items:center;gap:10px}#hudp .sp{font-size:30vmin;font-weight:800;line-height:.9;color:#7dffb0}#hudp .sp.over{color:#ff5b5b}#hudp .ins{font-size:9vmin;font-weight:700;text-align:center;max-width:94vw;color:#fff}#hudp .ds{font-size:12vmin;font-weight:800;color:#ffd75e}#hudp .al{font-size:8vmin;font-weight:800;color:#ff5b5b;min-height:1em}#hudp .bt{position:absolute;bottom:14px;display:flex;gap:10px}#hudp .bt button{background:#222;color:#ddd;min-height:44px}
-#clima{position:absolute;left:10px;top:150px;z-index:5;background:var(--pn);color:var(--ink);border-radius:14px;padding:6px 10px;font-size:13px;font-weight:600;box-shadow:0 4px 14px #0008;display:none;max-width:60vw}#clima.al{border:2px solid #ff8a3d}body.nav #clima,body.card #clima{display:none!important}
+#clima{position:absolute;left:50%;top:150px;z-index:9;background:var(--pn);color:var(--ink);border-radius:16px;padding:12px 16px;font-size:15px;font-weight:600;box-shadow:0 8px 24px #000b;display:none;width:min(360px,calc(100% - 90px));transform:translateX(-50%);transition:transform .7s ease-in,opacity .7s ease-in;line-height:1.5}#clima.al{border:2px solid #ff8a3d}#clima.vai{transform:translate(45vw,-20px) scale(.15);opacity:0}#clima h4{margin:0 0 4px;color:var(--gold);font-size:15px}
+#dir{position:absolute;right:10px;top:50%;transform:translateY(-50%);z-index:8;display:none;flex-direction:column;gap:8px}body.nav #dir{display:flex}#dir button,#fab #bRadAdd,#fab #bClima{width:50px;height:50px;padding:0;background:var(--pn);box-shadow:0 4px 14px #0008;font-size:20px;font-weight:700;color:var(--ink)}#bClima small,#bClima2 small{display:block;font-size:11px;line-height:1}
+#vgPessoas input,#vgCustos input{width:80px}#vgParadas li{margin:4px 0}#vgParadas button,#vgRest button{min-height:30px;padding:0 8px;font-size:13px}#vgTot{font-size:16px}#vgTot b{color:var(--gold)}
 #bMic{background:transparent;color:var(--ink);min-width:40px;padding:0 6px;font-size:20px}
 #bHud{display:none}body.nav #bHud{display:block;position:absolute;left:10px;bottom:160px;z-index:8;background:#123;color:#fff;font-weight:700;box-shadow:0 4px 14px #0008}
 #vel.arr{cursor:grab;touch-action:none}
@@ -176,7 +178,7 @@ body.nav .maplibregl-ctrl-bottom-left,body.nav .maplibregl-ctrl-bottom-right{dis
 <div id="fix"></div>
 <div id="card"><div class="ch"><div><b id="cN"></b><small id="cE"></small><small id="cH" style="display:none;font-weight:600;margin-top:3px"></small></div><button id="cX" aria-label="Fechar">✕</button></div><div id="cModo"></div><div id="cR" class="mut"></div><div id="cAlt"></div><div class="row"><button class="g" id="cIr" disabled>▶ Iniciar</button><button id="cRota">Partida e passos</button></div><div class="row"><button id="cPark">🅿️ Estacionar perto</button><button id="cFix">☆ Salvar lugar</button></div></div>
 <button id="bLoc" aria-label="Voltar para a minha posição"></button>
-<button class="g" id="recentra">◎ Centralizar</button><button id="bHud">🪟 Para-brisa</button><div id="clima"></div><div id="hudp"><div class="in" id="hudIn"><div class="al" id="hAl"></div><div class="sp" id="hSp">0</div><div class="ds" id="hDs"></div><div class="ins" id="hIns"></div></div><div class="bt"><button id="hEsp">Espelhar</button><button id="hSai">Sair</button></div></div><button id="bMovel">🚓 Radar móvel aqui</button>
+<button class="g" id="recentra">◎ Centralizar</button><button id="bHud">🪟 Para-brisa</button><div id="dir"><button id="bRadAdd2" title="Marcar radar aqui">📷</button><button id="bClima2" title="Tempo agora">⛅</button><button id="bShare2" title="Compartilhar">📤</button></div><div id="clima"></div><div id="hudp"><div class="in" id="hudIn"><div class="al" id="hAl"></div><div class="sp" id="hSp">0</div><div class="ds" id="hDs"></div><div class="ins" id="hIns"></div></div><div class="bt"><button id="hEsp">Espelhar</button><button id="hSai">Sair</button></div></div><button id="bMovel">🚓 Radar móvel aqui</button>
 <div id="rpop"><div class="lim" id="rpL">60</div><div class="mid"><small id="rpK">Radar fixo</small><b id="rpD">300 m</b><div class="bar"><i id="rpB"></i></div></div><div class="spd"><b id="rpV">0</b><small>km/h</small></div></div>
 <div id="rede">Sem internet: usando mapas baixados</div>
 <div id="fab">
@@ -184,6 +186,8 @@ body.nav .maplibregl-ctrl-bottom-left,body.nav .maplibregl-ctrl-bottom-right{dis
   <button id="bSat" title="Satélite ou ruas">SAT</button>
   <button id="bRad" class="on" title="Mostrar radares">RAD</button>
   <button id="bTrf" title="Trânsito ao vivo">TRÂN</button>
+  <button id="bRadAdd" title="Marcar radar aqui">📷</button>
+  <button id="bClima" title="Tempo agora">⛅</button>
   <button id="bBaixarF" title="Baixar mapas das cidades">⬇</button>
   <button id="bTema" title="Modo escuro ou claro">☾</button>
   <button id="bNorte" title="Norte para cima">N</button>
@@ -204,6 +208,8 @@ body.nav .maplibregl-ctrl-bottom-left,body.nav .maplibregl-ctrl-bottom-right{dis
     <button data-a="trf"><i>🚦</i>Trânsito</button>
     <button data-a="movel"><i>🚓</i>Radar móvel</button>
     <button data-a="hud"><i>🪟</i>Para-brisa</button>
+    <button data-t="viagem"><i>🧳</i>Minha viagem</button>
+    <button data-a="share"><i>📤</i>Compartilhar</button>
   </div>
   <div id="dc">
     <section class="sec on" id="s-rota">
@@ -258,6 +264,38 @@ body.nav .maplibregl-ctrl-bottom-left,body.nav .maplibregl-ctrl-bottom-right{dis
         <div class="mut" id="progT"></div>
       </div>
       <div class="box"><h3>Áreas baixadas</h3><div id="areas" class="mut">Nenhuma ainda.</div><div class="mut" id="uso" style="margin-top:8px"></div></div>
+    </section>
+    <section class="sec" id="s-viagem">
+      <div class="box"><h3>Roteiro</h3>
+        <div class="mut" id="vgDest">Busque o destino final no topo do mapa.</div>
+        <div class="mut" style="margin-top:8px">Paradas no caminho (na ordem)</div>
+        <ol id="vgParadas" class="steps"></ol>
+        <div class="row"><input id="vgBusca" placeholder="Adicionar parada (cidade, posto, restaurante...)"><button id="vgAdd">Adicionar</button></div>
+        <div class="row"><button class="g" id="vgCalc">Calcular roteiro</button><button id="vgLimpa">Limpar paradas</button></div>
+        <div class="mut" id="vgRes" style="margin-top:6px"></div>
+      </div>
+      <div class="box" id="vgPessoas"><h3>Quem vai</h3>
+        <div class="row"><label>Adultos <input type="number" min="1" id="vgAd" value="2"></label><label>Crianças 0–5 <input type="number" min="0" id="vgC1" value="0"></label></div>
+        <div class="row"><label>Crianças 6–11 <input type="number" min="0" id="vgC2" value="0"></label><label>Jovens 12–17 <input type="number" min="0" id="vgC3" value="0"></label></div>
+      </div>
+      <div class="box" id="vgCustos"><h3>Previsão de gastos</h3>
+        <div class="row"><label>Consumo (km/l) <input type="number" step="0.1" id="vgKml" value="11"></label><label>Combustível (R$/l) <input type="number" step="0.01" id="vgPl" value="6.20"></label></div>
+        <div class="row"><label>Refeição por adulto (R$) <input type="number" id="vgRef" value="45"></label><label>Refeições por pessoa <input type="number" min="0" id="vgNref" value="1"></label></div>
+        <div class="row"><label>Noites de hotel <input type="number" min="0" id="vgNoi" value="0"></label><label>Diária (R$) <input type="number" id="vgDia" value="250"></label></div>
+        <div class="row"><label>Pedágios (R$, ida) <input type="number" step="0.01" id="vgPed" value="0"></label><label><input type="checkbox" id="vgVolta" style="width:auto"> Ida e volta</label></div>
+        <div id="vgTot" style="margin-top:8px"></div>
+        <div class="mut" style="margin-top:4px">Crianças de 0 a 5 anos não entram na refeição, de 6 a 11 contam meia e de 12 a 17 contam inteira. O valor dos pedágios entra sozinho quando o roteiro tem praças com preço conhecido.</div>
+      </div>
+      <div class="box"><h3>Restaurantes no caminho</h3>
+        <div class="row"><button id="vgBuscaRest">Procurar restaurantes no roteiro</button></div>
+        <ol id="vgRest" class="steps"></ol>
+        <div class="mut">Horários e cardápio vêm do mapa aberto e podem estar desatualizados. Preço quase nunca é informado.</div>
+      </div>
+      <div class="box"><h3>Compartilhar</h3>
+        <div class="row"><button class="g" id="vgShare">Compartilhar rota ou localização</button></div>
+        <div class="row"><button id="vgShareVivo">Compartilhar em tempo real</button></div>
+        <div class="mut" id="vgShareRes"></div>
+      </div>
     </section>
     <section class="sec" id="s-ajustes">
       <div class="box"><h3>Alerta de radar</h3>
@@ -500,7 +538,7 @@ async function start(){
     map.addLayer({id:'eu-a',type:'circle',source:'eu',paint:{'circle-radius':['interpolate',['exponential',2],['zoom'],0,0,20,['coalesce',['get','px20'],0]],'circle-color':'#1a73e8','circle-opacity':.12,'circle-stroke-color':'#1a73e8','circle-stroke-opacity':.3,'circle-stroke-width':1}});
     map.addLayer({id:'eu',type:'circle',source:'eu',layout:{visibility:'none'},paint:{'circle-radius':8,'circle-color':'#3d8bff'}});
     aplicaSat();
-    if(primeira){primeira=false;carregaRadares();setTimeout(()=>ligaGps(true),1200)}else desenhaRad();
+    if(primeira){primeira=false;carregaRadares();setTimeout(()=>ligaGps(true),1200);setTimeout(()=>{if(CFG.clima)clima()},3500)}else desenhaRad();
   });
   map.on('contextmenu',e=>{
     const p=e.point,fs=map.queryRenderedFeatures([[p.x-28,p.y-28],[p.x+28,p.y+28]]).filter(f=>f.sourceLayer==='transportation_name'&&f.properties&&f.properties.name);
@@ -726,15 +764,21 @@ function verificaPed(){
     const km=d>=1000?Math.round(d/1000)+' quilômetros':Math.round(d/50)*50+' metros';
     if(CFG.som)bipe();setTimeout(()=>fala('Pedágio a '+km+', '+val),CFG.som?450:0);toast('🛣️ Pedágio a '+km.replace(' quilômetros',' km').replace(' metros',' m')+' · '+(p.v&&!moto?'carro R$ '+p.v.toFixed(2).replace('.',',')+(p.desde?' (tabela de '+p.desde+')':''):val),6000);break}
 }
-let climaT=0;
+let climaT=0,climaH=null;
+function mostraClima(){const el=$('clima');if(!el.innerHTML){climaT=0;clima();toast('Buscando o tempo agora...');return}clearTimeout(climaH);el.classList.remove('vai');el.style.top=(navegando&&$('nav').offsetHeight?($('nav').offsetTop+$('nav').offsetHeight+12):150)+'px';el.style.display='block';
+  climaH=setTimeout(()=>{el.classList.add('vai');climaH=setTimeout(()=>{el.style.display='none';el.classList.remove('vai')},750)},6000)}
+$('bClima').onclick=$('bClima2').onclick=()=>{if(!meuPos&&map){const m=map.getCenter();meuPos=meuPos||null;if(!meuPos){climaPos={lat:m.lat,lon:m.lng}}}mostraClima()};
+$('bRadAdd').onclick=$('bRadAdd2').onclick=()=>$('bMarcarGps').onclick();
+$('clima').onclick=()=>{clearTimeout(climaH);$('clima').classList.add('vai');setTimeout(()=>{$('clima').style.display='none';$('clima').classList.remove('vai')},750)};
+let climaPos=null;
 async function clima(){
-  if(!CFG.clima||!meuPos||!online()||Date.now()-climaT<900000){if(!CFG.clima)$('clima').style.display='none';return}climaT=Date.now();
-  try{const j=await (await fetchT(`https://api.open-meteo.com/v1/forecast?latitude=${meuPos.lat.toFixed(3)}&longitude=${meuPos.lon.toFixed(3)}&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m&hourly=precipitation_probability&forecast_hours=3&timezone=auto`,null,12000)).json();
+  const cp=meuPos||climaPos||(map?{lat:map.getCenter().lat,lon:map.getCenter().lng}:null);if(!CFG.clima||!cp||!online()||Date.now()-climaT<900000){if(!CFG.clima)$('clima').style.display='none';return}climaT=Date.now();
+  try{const j=await (await fetchT(`https://api.open-meteo.com/v1/forecast?latitude=${cp.lat.toFixed(3)}&longitude=${cp.lon.toFixed(3)}&current=temperature_2m,relative_humidity_2m,precipitation,weather_code,wind_speed_10m,wind_gusts_10m&hourly=precipitation_probability&forecast_hours=3&timezone=auto`,null,12000)).json();
     const c=j.current;if(!c)return;const wc=c.weather_code,ic=wc>=95?'⛈️':wc>=80?'🌧️':wc>=61?'🌧️':wc>=51?'🌦️':wc>=45?'🌫️':wc>=3?'☁️':wc>=1?'⛅':'☀️';
     const pp=j.hourly&&j.hourly.precipitation_probability?Math.max(...j.hourly.precipitation_probability):null;
     const al=[];if(wc>=95)al.push('Tempestade');if(c.wind_gusts_10m>=60)al.push('Rajadas de vento fortes');if(c.precipitation>=7)al.push('Chuva forte');if(wc===45||wc===48)al.push('Neblina');
-    const el=$('clima');el.classList.toggle('al',!!al.length);el.style.display='block';
-    el.innerHTML=`${ic} ${Math.round(c.temperature_2m)}° · 💨 ${Math.round(c.wind_speed_10m)} km/h · 💧 ${c.relative_humidity_2m}%${pp!=null?' · chuva '+pp+'%':''}${al.length?'<br>⚠️ '+al.join(', '):''}`;
+    const el=$('clima');el.classList.toggle('al',!!al.length);['bClima','bClima2'].forEach(id=>{$(id).innerHTML=ic+'<small>'+Math.round(c.temperature_2m)+'°</small>'});
+    el.innerHTML='<h4>Tempo agora</h4>'+`${ic} ${Math.round(c.temperature_2m)}° · 💨 ${Math.round(c.wind_speed_10m)} km/h · 💧 ${c.relative_humidity_2m}%${pp!=null?' · chuva '+pp+'%':''}${al.length?'<br>⚠️ '+al.join(', '):''}`.replace(' · 💨','<br>💨');if(!clima.mostrou){clima.mostrou=1;mostraClima()}
     if(al.length&&clima.ult!==al.join()){clima.ult=al.join();toast('⚠️ Alerta de tempo: '+al.join(', '),6000);if(CFG.voz)fala('Atenção, '+al.join(' e '))}
   }catch(e){}
 }
@@ -753,7 +797,7 @@ function verificaLomb(){
 }
 function verificaRadar(){
   if(!meuPos||CFG.modo==='pe'||CFG.modo==='bike')return;
-  verificaLomb();verificaPed();lojasPerto();clima();hudAtualiza();
+  verificaLomb();verificaPed();lojasPerto();clima();hudAtualiza();if(COMP)enviaPos();
   let alvo=null,md=1e9;const pp=posPrev();
   for(const r of todos()){
     const d=dist(pp.lat,pp.lon,r.lat,r.lon);
@@ -967,7 +1011,7 @@ async function trafegoRota(o){TRF=null;if(!CFG.tt||!['carro','moto','onibus'].in
 function sobrepoe(r){if(!velhaRota||velhaRota.length<2)return 0;const c=r.geometry.coordinates;let n=0,t=0,acc=0;for(let i=1;i<c.length&&acc<1500;i++){acc+=dist(c[i-1][1],c[i-1][0],c[i][1],c[i][0]);t++;let mn=1e9;for(let k=0;k<velhaRota.length;k+=2){const d=dist(c[i][1],c[i][0],velhaRota[k][1],velhaRota[k][0]);if(d<mn)mn=d;if(mn<30)break}if(mn<30)n++}return t?n/t:0}
 function desenhaModo(){$('cModo').innerHTML=MODOS.map(m=>`<button class="chip${CFG.modo===m[0]?' on':''}" data-m="${m[0]}">${m[1]}</button>`).join('')}
 $('cModo').onclick=e=>{const m=e.target.dataset.m;if(!m||m===CFG.modo)return;CFG.modo=m;salvaCfg();desenhaModo();if(destino&&online())calcRota()};
-function urlModo(o){const c=`${o.lon},${o.lat};${destino.lon},${destino.lat}`,q='?overview=full&geometries=geojson&steps=true&alternatives=true&continue_straight=true';
+function urlModo(o){const c=[[o.lon,o.lat]].concat(VG.paradas.map(p=>[p.lon,p.lat]),[[destino.lon,destino.lat]]).map(x=>x.join(',')).join(';'),q='?overview=full&geometries=geojson&steps=true&alternatives=true&continue_straight=true';
   if(CFG.modo==='pe')return ['https://routing.openstreetmap.de/routed-foot/route/v1/foot/'+c+q];
   if(CFG.modo==='bike')return ['https://routing.openstreetmap.de/routed-bike/route/v1/bike/'+c+q];
   const b=(navegando&&head!=null&&(meuPos&&meuPos.v||0)>10?'&bearings='+Math.round((head+360)%360)+',45;':'');
@@ -1026,7 +1070,7 @@ function textoPasso(s){
     default:return (mod?'Siga '+mod:'Continue')+pela;
   }
 }
-function passos(){return rota?rota.legs[0].steps.map(s=>({t:textoPasso(s),d:s.distance,loc:s.maneuver.location,m:s.maneuver,lanes:(s.intersections&&s.intersections[0]&&s.intersections[0].lanes)||null})):[]}
+function passos(){return rota?rota.legs.flatMap((l,li)=>l.steps.map(s=>({t:s.maneuver.type==='arrive'&&li<rota.legs.length-1?'Você chegou à parada '+(li+1):textoPasso(s),d:s.distance,loc:s.maneuver.location,m:s.maneuver,lanes:(s.intersections&&s.intersections[0]&&s.intersections[0].lanes)||null}))):[]}
 const SETA_F={'straight':'↑','slight right':'↗','right':'↱','sharp right':'↘','slight left':'↖','left':'↰','sharp left':'↙','uturn':'↶','none':'↑'};
 function mostraFaixas(fx,d){const el=$('navL');if(!fx||!fx.length||fx.length<2||d>1200||!fx.some(l=>l.valid)||fx.every(l=>l.valid)){el.style.display='none';return}
   el.innerHTML=fx.map(l=>`<span class="${l.valid?'':'no'}">${(l.indications||['straight']).map(i=>SETA_F[i]||'↑').join('')}</span>`).join('');el.style.display='flex'}
@@ -1079,7 +1123,7 @@ $('bIniciar').onclick=()=>{
   if(navegando)return paraNav();
   if(!rota)return;
   navegando=true;seguir=true;zoomUser=null;$('bGps').classList.add('on');ligaGps();
-  $('nav').style.display='block';$('navB').style.display='flex';relogio();desenhaAlt();document.body.classList.add('nav');$('bIniciar').textContent='Parar navegação';fechaMenu();$('res').style.display='none';
+  $('nav').style.display='block';$('navB').style.display='flex';relogio();desenhaAlt();setTimeout(mostraClima,1500);if(COMP)enviaPos();document.body.classList.add('nav');$('bIniciar').textContent='Parar navegação';fechaMenu();$('res').style.display='none';
   criaSeta();euVisivel(false);
   const pi=getPos();if(pi&&seta){seta.setLngLat([pi.lon,pi.lat]);if(head==null&&rotaCoords&&rotaCoords.length>1)seta.setRotation(rumo(rotaCoords[0][1],rotaCoords[0][0],rotaCoords[1][1],rotaCoords[1][0]))}
   if(pi)map.easeTo({center:[pi.lon,pi.lat],zoom:17,pitch:60,bearing:head!=null?head:(rotaCoords&&rotaCoords.length>1?rumo(rotaCoords[0][1],rotaCoords[0][0],rotaCoords[1][1],rotaCoords[1][0]):0),padding:{top:Math.round(innerHeight*.42),bottom:0,left:0,right:0},duration:1200});
@@ -1182,10 +1226,49 @@ $('corrL').onclick=e=>{const i=e.target.dataset.cd;if(i==null)return;CORR.splice
 listaCorr();
 
 /* ---------- menu e botões ---------- */
+try{if(window.google&&google.script&&google.script.url)google.script.url.getLocation(l=>{const id=l&&l.parameter&&l.parameter.ver;if(!id)return;
+  document.body.classList.add('nav');toast('Acompanhando uma viagem ao vivo.',5000);let mkv=null;const le=()=>google.script.run.withSuccessHandler(j=>{try{const d=JSON.parse(j);if(!d){toast('Compartilhamento encerrado.');return}
+    if(!mkv)mkv=new maplibregl.Marker({color:'#1a73e8'}).setLngLat([d.lon,d.lat]).addTo(map);else mkv.setLngLat([d.lon,d.lat]);map.easeTo({center:[d.lon,d.lat],zoom:Math.max(map.getZoom(),14)});
+    $('navB').style.display='flex';$('nbT').textContent=d.dest?'Indo para '+d.dest:'Ao vivo';$('nbS').textContent='Atualizado há '+Math.round((Date.now()-d.t)/1000)+' s'+(d.eta?' · faltam '+fmtT(d.eta):'')}catch(e){}}).lerPos(id);le();setInterval(le,15000)})}catch(e){}
 setTimeout(()=>{const c=$('capa');if(c){c.classList.add('sai');setTimeout(()=>c.remove(),600)}},1800);try{$('capa').onclick=()=>{$('capa').classList.add('sai');setTimeout(()=>{const c=$('capa');if(c)c.remove()},600)}}catch(e){}
-function abreMenu(t){$('drawer').classList.add('open');if(t)aba(t)}
+function abreMenu(t){$('drawer').classList.add('open');if(t)aba(t);if(t==='viagem'||document.querySelector('#s-viagem.on'))vgDesenha()}
+let VG=(()=>{try{return Object.assign({paradas:[]},JSON.parse(localStorage.mrViagem||'{}'))}catch(e){return {paradas:[]}}})();
+function vgSalva(){try{localStorage.mrViagem=JSON.stringify(VG)}catch(e){}}
+['vgAd','vgC1','vgC2','vgC3','vgKml','vgPl','vgRef','vgNref','vgNoi','vgDia','vgPed'].forEach(id=>{if(VG[id]!=null)$(id).value=VG[id];$(id).oninput=()=>{VG[id]=$(id).value;vgSalva();vgCalcula()}});
+if(VG.vgVolta)$('vgVolta').checked=true;$('vgVolta').onchange=()=>{VG.vgVolta=$('vgVolta').checked;vgSalva();vgCalcula()};
+function vgDesenha(){$('vgDest').innerHTML=destino?'Destino final: <b>'+esc(destino.nome)+'</b>':'Busque o destino final no topo do mapa.';
+  $('vgParadas').innerHTML=VG.paradas.map((p,i)=>`<li>${esc(p.nome)} <button data-up="${i}">↑</button> <button data-rm="${i}">✕</button></li>`).join('')||'<li class="mut">Nenhuma parada.</li>';vgCalcula()}
+$('vgParadas').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.rm!=null)VG.paradas.splice(+b.dataset.rm,1);else{const i=+b.dataset.up;if(i>0)[VG.paradas[i-1],VG.paradas[i]]=[VG.paradas[i],VG.paradas[i-1]]}vgSalva();vgDesenha()};
+$('vgAdd').onclick=async()=>{const q=$('vgBusca').value.trim();if(!q)return;const r=await geocode(q,1);if(!r[0])return toast('Não achei essa parada.');VG.paradas.push({nome:r[0].nome,lat:r[0].lat,lon:r[0].lon});vgSalva();$('vgBusca').value='';vgDesenha();toast('Parada adicionada.')};
+$('vgLimpa').onclick=()=>{VG.paradas=[];vgSalva();vgDesenha();if(destino&&online())calcRota()};
+$('vgCalc').onclick=async()=>{if(!destino)return toast('Busque primeiro o destino final no topo do mapa.',5000);await calcRota();vgCalcula();$('vgRes').textContent=rota?'Roteiro: '+fmtD(rota.distance)+' · '+fmtT(rota.duration*(TRF?TRF.fator:1))+' dirigindo'+(VG.paradas.length?' · '+VG.paradas.length+' parada'+(VG.paradas.length>1?'s':''):''):''};
+function vgCalcula(){const n=id=>Math.max(0,parseFloat(String($(id).value).replace(',','.'))||0);const km=rota?rota.distance/1000:0,volta=$('vgVolta').checked?2:1;
+  const comb=n('vgKml')?km*volta/n('vgKml')*n('vgPl'):0,ped=n('vgPed')*volta,pref=n('vgAd')+n('vgC3')+n('vgC2')*0.5,ref=pref*n('vgRef')*n('vgNref'),hot=n('vgNoi')*n('vgDia'),tot=comb+ped+ref+hot,pes=n('vgAd')+n('vgC1')+n('vgC2')+n('vgC3');
+  const f=v=>'R$ '+v.toFixed(2).replace('.',',');
+  $('vgTot').innerHTML=rota?`⛽ Combustível: ${f(comb)} (${Math.round(km*volta)} km)<br>🛣️ Pedágios: ${f(ped)}<br>🍽️ Refeições: ${f(ref)}<br>🏨 Hospedagem: ${f(hot)}<br><b>Total: ${f(tot)}</b>${pes?' · '+f(tot/pes)+' por pessoa':''}`:'Calcule o roteiro para ver os gastos.'}
+$('vgBuscaRest').onclick=async()=>{if(!rota)return toast('Calcule o roteiro primeiro.');$('vgRest').innerHTML='<li class="mut">Procurando...</li>';
+  const c=rota.geometry.coordinates;let acc=0,pts=[c[0]],km=[0];for(let i=1;i<c.length;i++){acc+=dist(c[i-1][1],c[i-1][0],c[i][1],c[i][0]);if(acc-km[km.length-1]*1000>=15000){pts.push(c[i]);km.push(acc/1000)}}
+  const sel=pts.slice(0,25);const q='[out:json][timeout:40];('+sel.map(p=>`nwr["amenity"~"^(restaurant|fast_food)$"]["name"](around:1500,${p[1]},${p[0]});`).join('')+');out center tags 80;';
+  const j=await ovp(q,45000);if(!j){$('vgRest').innerHTML='<li class="mut">Não consegui buscar agora. Tente de novo.</li>';return}
+  const out=[];const vis=new Set();for(const x of j.elements){const t=x.tags||{},lat=x.lat||(x.center&&x.center.lat),lon=x.lon||(x.center&&x.center.lon);if(lat==null||vis.has(t.name+lat.toFixed(3)))continue;vis.add(t.name+lat.toFixed(3));
+    let bi=0,bd=1e9;sel.forEach((p,i)=>{const d=dist(lat,lon,p[1],p[0]);if(d<bd){bd=d;bi=i}});const h=t.opening_hours?abertoAgora(t.opening_hours):null;
+    out.push({nome:t.name,lat,lon,km:km[bi],coz:t.cuisine?t.cuisine.replace(/;/g,', ').replace(/_/g,' '):(t.amenity==='fast_food'?'lanches':'restaurante'),h,pr:t.price||t['payment:meal_voucher']?'':'',url:t.website||''})}
+  out.sort((a,b)=>a.km-b.km);
+  $('vgRest').innerHTML=out.slice(0,40).map((r,i)=>`<li><b>${esc(r.nome)}</b> · km ${Math.round(r.km)} · ${esc(r.coz)}${r.h?' · '+(r.h.open?'🟢 ':'🔴 ')+esc(r.h.txt||''):' · horário não informado'} <button data-ri="${i}">+ Parada</button></li>`).join('')||'<li class="mut">Nenhum restaurante achado perto do roteiro.</li>';
+  $('vgRest').onclick=e=>{const b=e.target.closest('button[data-ri]');if(!b)return;const r=out[+b.dataset.ri];VG.paradas.push({nome:r.nome,lat:r.lat,lon:r.lon});vgSalva();vgDesenha();toast('Restaurante adicionado como parada. Toque em Calcular roteiro.')}};
+let COMP=null;
+async function compartilha(vivo){const p=meuPos||(map?{lat:map.getCenter().lat,lon:map.getCenter().lng}:null);if(!p)return toast('Sem posição agora.');
+  let txt,url;if(vivo){if(!(window.google&&google.script))return toast('O tempo real funciona pelo link do app no celular.',5000);COMP=COMP||Math.random().toString(36).slice(2,10);enviaPos();url='https://script.google.com/macros/s/AKfycbzofaxOJh6DiMI0NTEdid3rqfLoISZgrVML5jNCv7kH96aLZmYh9F88mpOw2Zd39yH_/exec?ver='+COMP;txt='Acompanhe minha viagem ao vivo no Radar & Rota';}
+  else{url=destino?`https://www.google.com/maps/dir/?api=1&origin=${p.lat.toFixed(5)},${p.lon.toFixed(5)}&destination=${destino.lat.toFixed(5)},${destino.lon.toFixed(5)}`:`https://www.google.com/maps?q=${p.lat.toFixed(5)},${p.lon.toFixed(5)}`;
+    txt=destino&&rota?'Estou indo para '+destino.nome+', chegada prevista às '+new Date(Date.now()+rota.duration*(TRF?TRF.fator:1)*1000).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'Minha localização agora'}
+  try{if(navigator.share){await navigator.share({title:'Radar & Rota',text:txt,url});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(txt+' '+url);toast('Link copiado. Cole no WhatsApp ou onde quiser.',5000)}catch(e){prompt('Copie o link:',txt+' '+url)}
+  $('vgShareRes').textContent=vivo?'Tempo real ligado. Fica ativo enquanto o app estiver aberto, por até 6 horas.':''}
+function enviaPos(){if(!COMP||!meuPos||!(window.google&&google.script))return;if(Date.now()-(enviaPos.t||0)<20000)return;enviaPos.t=Date.now();
+  google.script.run.withFailureHandler(()=>{}).guardarPos(COMP,meuPos.lat,meuPos.lon,destino?destino.nome:'',rota?Math.round(rota.duration*(TRF?TRF.fator:1)):0)}
+$('vgShare').onclick=()=>compartilha(false);$('vgShareVivo').onclick=()=>compartilha(true);$('bShare2').onclick=()=>compartilha(false);
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;e.stopPropagation();const a=b.dataset.a;
-  if(a==='teste')$('bTeste').onclick();else if(a==='trf')$('bTrf').onclick();else if(a==='movel'){fechaMenu();$('bMovel').onclick()}else if(a==='hud'){fechaMenu();$('bHud').onclick()}},true);
+  if(a==='share'){fechaMenu();compartilha()}else if(a==='teste')$('bTeste').onclick();else if(a==='trf')$('bTrf').onclick();else if(a==='movel'){fechaMenu();$('bMovel').onclick()}else if(a==='hud'){fechaMenu();$('bHud').onclick()}},true);
 function fechaMenu(){$('drawer').classList.remove('open');$('mira').style.display='none'}
 function aba(t){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.sec').forEach(s=>s.classList.toggle('on',s.id==='s-'+t));$('mira').style.display=t==='radares'?'block':'none';if(t==='offline'){estima();listaAreas()}}
 $('tabs').onclick=e=>{const b=e.target.closest('button[data-t]');if(b)aba(b.dataset.t)};
