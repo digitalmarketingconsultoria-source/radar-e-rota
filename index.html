@@ -781,7 +781,7 @@ let climaT=0,climaH=null;
 function mostraClima(narra){const el=$('clima');if(!el.innerHTML){climaT=0;clima();toast('Buscando o tempo agora...');return}clearTimeout(climaH);el.classList.remove('vai');el.style.top=(navegando&&$('nav').offsetHeight?($('nav').offsetTop+$('nav').offsetHeight+12):150)+'px';el.style.display='block';
   if(narra&&climaFala&&CFG.voz&&window.speechSynthesis){try{const u=new SpeechSynthesisUtterance(climaFala);u.lang='pt-BR';try{const vv=CFG.vozN&&speechSynthesis.getVoices().find(v=>v.name===CFG.vozN);if(vv)u.voice=vv}catch(e){}u.pitch=CFG.tom==='grave'?0.7:CFG.tom==='aguda'?1.3:1;u.onend=()=>{if(el.style.display==='block')climaH=setTimeout(escondeClima,800)};speechSynthesis.cancel();speechSynthesis.speak(u);climaH=setTimeout(escondeClima,16000);return}catch(e){}}
   climaH=setTimeout(()=>{el.classList.add('vai');climaH=setTimeout(()=>{el.style.display='none';el.classList.remove('vai')},750)},6000)}
-$('bClima').onclick=$('bClima2').onclick=()=>{const ce=$('clima');if(ce.style.display==='block'&&!ce.classList.contains('vai')){clearTimeout(climaH);ce.style.display='none';return}if(!meuPos&&map){const m=map.getCenter();meuPos=meuPos||null;if(!meuPos){climaPos={lat:m.lat,lon:m.lng}}}mostraClima()};
+$('bClima').onclick=$('bClima2').onclick=()=>{const ce=$('clima');if(ce.style.display==='block'&&!ce.classList.contains('vai')){clearTimeout(climaH);ce.style.display='none';try{speechSynthesis.cancel()}catch(e){}return}if(!meuPos&&map){const m=map.getCenter();meuPos=meuPos||null;if(!meuPos){climaPos={lat:m.lat,lon:m.lng}}}mostraClima(true)};
 let CF=null;
 function pedeConfirma(tipo){if(!map)return;if(CF){fimConfirma();return}const p=meuPos||{lat:map.getCenter().lat,lon:map.getCenter().lng};
   CF={tipo,lim:'',voltar:seguir,mk:new maplibregl.Marker({draggable:true,color:'#d0161c'}).setLngLat([p.lon,p.lat]).addTo(map)};seguir=false;
@@ -1150,7 +1150,7 @@ function trechosTrf(j){const r=j.routes&&j.routes[0];if(!r||!rotaCoords||!map.ge
   (r.sections||[]).filter(x=>x.sectionType==='TRAFFIC').forEach(x=>{const a=pts[x.startPointIndex],b=pts[x.endPointIndex];if(!a||!b)return;const i0=ciPerto(a.latitude,a.longitude,Math.max(0,de-5));if(i0<0)return;const i1=ciPerto(b.latitude,b.longitude,i0);if(i1<=i0)return;de=i1;
     const m=x.magnitudeOfDelay||0,c=(x.simpleCategory==='ROAD_CLOSURE'||m>=3)?'#e53935':'#fdd835';fs.push({type:'Feature',geometry:{type:'LineString',coordinates:rotaCoords.slice(i0,i1+1)},properties:{c}})});
   map.getSource('rota-trf').setData({type:'FeatureCollection',features:fs});corRota(true)}
-function corRota(v){try{map.setPaintProperty('rota','line-color',v?'#2fbf6a':'#4c8dff');map.setPaintProperty('rota-b','line-color',v?'#17703c':'#1a4fa8')}catch(e){}}
+function corRota(v){try{map.setPaintProperty('rota','line-color',v?'#2fbf6a':'#4c8dff');map.setPaintProperty('rota-b','line-color',v?'#1b2a20':'#1a4fa8')}catch(e){}}
 function faixasTT(j){const r=j.routes&&j.routes[0];if(!r||!rotaCoords)return;const pts=(r.legs||[]).flatMap(l=>l.points||[]);let de=0,n=0;
   (r.sections||[]).filter(x=>x.sectionType==='LANES'&&x.lanes).forEach(x=>{const p=pts[x.startPointIndex];if(!p)return;const lanes=x.lanes.map(l=>({valid:!!l.follow,indications:(l.directions||['STRAIGHT']).map(d=>DIR_TT[d]||'straight')}));if(!infoF(lanes))return;
     const ci=ciPerto(p.latitude,p.longitude,Math.max(0,de-5));if(ci<0)return;de=ci;if(FXL.some(f=>Math.abs(CUM[f.ci]-CUM[ci])<80))return;FXL.push({ci,lanes,src:'tt'});n++});
