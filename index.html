@@ -533,10 +533,10 @@ async function start(){
     map.addLayer({id:'alt-t',type:'symbol',source:'alt',layout:{'symbol-placement':'line-center','text-field':['get','txt'],'text-font':['Noto Sans Bold'],'text-size':15,'text-allow-overlap':true},paint:{'text-color':'#1a1405','text-halo-color':'#f2c230','text-halo-width':6}});
     map.addLayer({id:'alt-hit',type:'line',source:'alt',paint:{'line-color':'#000','line-opacity':0.01,'line-width':34}});
     ['alt','alt-hit','alt-t'].forEach(L=>map.on('click',L,e=>{const i=e.features[0]&&e.features[0].properties.i;if(i!=null){escolheRota(+i);toast('Rota trocada.')}}));
-    map.addLayer({id:'rota-b',type:'line',source:'rota',paint:{'line-color':'#1b2a20','line-width':['interpolate',['linear'],['zoom'],10,8,14,16,17,30,19,44]},layout:{'line-cap':'round','line-join':'round'}});
-    map.addLayer({id:'rota',type:'line',source:'rota',paint:{'line-color':'#2fbf6a','line-width':['interpolate',['linear'],['zoom'],10,5,14,11,17,22,19,34]},layout:{'line-cap':'round','line-join':'round'}});
+    map.addLayer({id:'rota-b',type:'line',source:'rota',paint:{'line-color':'#1b2a20','line-width':['interpolate',['linear'],['zoom'],10,11,14,21,17,40,19,60]},layout:{'line-cap':'round','line-join':'round'}});
+    map.addLayer({id:'rota',type:'line',source:'rota',paint:{'line-color':'#2fbf6a','line-width':['interpolate',['linear'],['zoom'],10,7,14,15,17,30,19,46]},layout:{'line-cap':'round','line-join':'round'}});
     map.addSource('rota-trf',{type:'geojson',data:vazio()});
-    map.addLayer({id:'rota-trf',type:'line',source:'rota-trf',paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],10,5,14,11,17,22,19,34]},layout:{'line-cap':'round','line-join':'round'}});
+    map.addLayer({id:'rota-trf',type:'line',source:'rota-trf',paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],10,7,14,15,17,30,19,46]},layout:{'line-cap':'round','line-join':'round'}});
     map.addLayer({id:'rota-f',type:'line',source:'rota',minzoom:14,paint:{'line-color':'#ffffff','line-opacity':.85,'line-width':['interpolate',['linear'],['zoom'],14,1,17,2.5,19,3.5],'line-dasharray':[3,4]},layout:{'line-join':'round'}});
     map.addSource('radares',{type:'geojson',data:vazio()});
     map.addLayer({id:'rad-c',type:'circle',source:'radares',paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,5,15,13],'circle-color':['case',['==',['get','src'],'meu'],'#e5b83b',['==',['get','src'],'movel'],'#7b4dff','#e0453a'],'circle-stroke-color':'#fff','circle-stroke-width':2}});
@@ -1193,7 +1193,7 @@ function trechosTrf(j){const r=j.routes&&j.routes[0];if(!r||!rotaCoords||!map.ge
 function corRota(v){try{map.setPaintProperty('rota','line-color','#2fbf6a');map.setPaintProperty('rota-b','line-color','#1b2a20')}catch(e){}}
 let RL={};
 function largW(o,f){if(typeof o==='number')return o*f;if(Array.isArray(o)&&o[0]==='interpolate')return o.map((v,i)=>i>=4&&i%2===0&&typeof v==='number'?v*f:v);if(o&&o.stops)return Object.assign({},o,{stops:o.stops.map(s=>[s[0],typeof s[1]==='number'?s[1]*f:s[1]])});return o}
-function ruasLargas(v){if(!map||!map.getStyle())return;try{map.getStyle().layers.forEach(l=>{if(l.type!=='line')return;const ok=(l['source-layer']==='transportation'&&!/rail|path|pedestrian|arrow|hatching|via-ml/.test(l.id));if(!ok)return;if(!(l.id in RL))RL[l.id]=map.getPaintProperty(l.id,'line-width');const o=RL[l.id];if(o==null)return;map.setPaintProperty(l.id,'line-width',v?largW(o,1.75):o)})}catch(e){}}
+function ruasLargas(v){if(!map||!map.getStyle())return;try{map.getStyle().layers.forEach(l=>{if(l.type!=='line')return;const ok=(l['source-layer']==='transportation'&&!/rail|path|pedestrian|arrow|hatching|via-ml/.test(l.id));if(!ok)return;if(!(l.id in RL))RL[l.id]=map.getPaintProperty(l.id,'line-width');const o=RL[l.id];if(o==null)return;map.setPaintProperty(l.id,'line-width',v?largW(o,2.2):o)})}catch(e){}}
 function encerraNav(){paraNav();try{$('bLimpar').onclick()}catch(e){}$('q').value='';$('res').style.display='none';ruasLargas(true)}
 function faixasTT(j){const r=j.routes&&j.routes[0];if(!r||!rotaCoords)return;const pts=(r.legs||[]).flatMap(l=>l.points||[]);let de=0,n=0;
   (r.sections||[]).filter(x=>x.sectionType==='LANES'&&x.lanes).forEach(x=>{const p=pts[x.startPointIndex];if(!p)return;const lanes=x.lanes.map(l=>({valid:!!l.follow,indications:(l.directions||['STRAIGHT']).map(d=>DIR_TT[d]||'straight')}));if(!infoF(lanes))return;
