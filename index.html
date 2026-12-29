@@ -530,6 +530,8 @@ async function start(){
     map.on('click','alt',e=>{const i=e.features[0]&&e.features[0].properties.i;if(i!=null)escolheRota(+i)});
     map.addLayer({id:'rota-b',type:'line',source:'rota',paint:{'line-color':'#1a4fa8','line-width':['interpolate',['linear'],['zoom'],10,8,14,16,17,30,19,44]},layout:{'line-cap':'round','line-join':'round'}});
     map.addLayer({id:'rota',type:'line',source:'rota',paint:{'line-color':'#4c8dff','line-width':['interpolate',['linear'],['zoom'],10,5,14,11,17,22,19,34]},layout:{'line-cap':'round','line-join':'round'}});
+    map.addSource('rota-trf',{type:'geojson',data:vazio()});
+    map.addLayer({id:'rota-trf',type:'line',source:'rota-trf',paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],10,5,14,11,17,22,19,34]},layout:{'line-cap':'round','line-join':'round'}});
     map.addLayer({id:'rota-f',type:'line',source:'rota',minzoom:14,paint:{'line-color':'#ffffff','line-opacity':.85,'line-width':['interpolate',['linear'],['zoom'],14,1,17,2.5,19,3.5],'line-dasharray':[3,4]},layout:{'line-join':'round'}});
     map.addSource('radares',{type:'geojson',data:vazio()});
     map.addLayer({id:'rad-c',type:'circle',source:'radares',paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,5,15,13],'circle-color':['case',['==',['get','src'],'meu'],'#e5b83b',['==',['get','src'],'movel'],'#7b4dff','#e0453a'],'circle-stroke-color':'#fff','circle-stroke-width':2}});
@@ -887,7 +889,9 @@ async function geocode0(q,lim,auto){
   const addPh=j=>(j.features||[]).forEach(f=>{const p=f.properties||{};if(p.countrycode&&p.countrycode!=='BR')return;const rua=[p.street,p.housenumber].filter(Boolean).join(', ');const nome=p.name||rua||p.city||q;const end=[p.name?rua:'',p.district||p.locality,p.city&&p.city!==nome?p.city:'',p.state].filter(Boolean).join(', ');add({lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],nome,end,ic:ICO(p),osm:p.osm_type&&p.osm_id?p.osm_type+p.osm_id:null,poi:!!p.name&&p.osm_key!=='highway'&&p.osm_key!=='place'&&p.osm_key!=='boundary'})});
   const ph=u=>fetchT(u,null,8000).then(r=>r.ok?r.json():{}).catch(()=>({}));
   const R=0.22,base='https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&lat='+c.lat+'&lon='+c.lng+'&lang=default';
-  const [jL,jG]=await Promise.all([ph(base+'&bbox='+(c.lng-R)+','+(c.lat-R)+','+(c.lng+R)+','+(c.lat+R)+'&limit=8'),ph(base+'&zoom=14&location_bias_scale=0.1&bbox=-74,-34,-34,6&limit='+(lim||10))]);
+  const tt=CFG.tt?fetchT('https://api.tomtom.com/search/2/search/'+encodeURIComponent(q)+'.json?key='+encodeURIComponent(CFG.tt)+'&lat='+c.lat.toFixed(5)+'&lon='+c.lng.toFixed(5)+'&radius=60000&countrySet=BR&language=pt-BR&limit=10'+(auto?'&typeahead=true':''),null,8000).then(r=>r.ok?r.json():{}).catch(()=>({})):Promise.resolve({});
+  const [jL,jG,jT]=await Promise.all([ph(base+'&bbox='+(c.lng-R)+','+(c.lat-R)+','+(c.lng+R)+','+(c.lat+R)+'&limit=8'),ph(base+'&zoom=14&location_bias_scale=0.1&bbox=-74,-34,-34,6&limit='+(lim||10)),tt]);
+  (jT.results||[]).forEach(x=>{if(!x.position)return;const a=x.address||{},nome=(x.poi&&x.poi.name)||a.streetName||a.freeformAddress||q;const end=[x.poi?[a.streetName,a.streetNumber].filter(Boolean).join(', '):'',a.municipalitySubdivision,a.municipality,a.countrySubdivision].filter(Boolean).join(', ');add({lat:x.position.lat,lon:x.position.lon,nome,end,ic:x.poi?'📍':'🏠',osm:null,poi:!!x.poi})});
   addPh(jL);addPh(jG);
   if(!out.length&&!auto){
     try{
@@ -1036,7 +1040,7 @@ function aplicaTrf(){$('bTrf').classList.toggle('on',!!(CFG.tt&&CFG.trf));try{co
 $('bTrf').onclick=()=>{if(!CFG.tt){toast('Para ver o trânsito, cole a chave da TomTom em Ajustes.',5000);abreMenu('ajustes');return}CFG.trf=!CFG.trf;salvaCfg();aplicaTrf()};
 async function trafegoRota(o){TRF=null;if(!CFG.tt||!['carro','moto','onibus'].includes(CFG.modo)||!online()||!rota)return;
   try{const tm={carro:'car',moto:'motorcycle',onibus:'bus'}[CFG.modo];const c=rota.geometry.coordinates,a=c[0],b=c[c.length-1];
-    const j=await (await fetchT(`https://api.tomtom.com/routing/1/calculateRoute/${a[1]},${a[0]}:${b[1]},${b[0]}/json?key=${CFG.tt}&traffic=true&travelMode=${tm}&routeType=fastest&computeTravelTimeFor=all&sectionType=lanes`,null,15000)).json();try{faixasTT(j)}catch(e){}
+    const j=await (await fetchT(`https://api.tomtom.com/routing/1/calculateRoute/${a[1]},${a[0]}:${b[1]},${b[0]}/json?key=${CFG.tt}&traffic=true&travelMode=${tm}&routeType=fastest&computeTravelTimeFor=all&sectionType=lanes&sectionType=traffic`,null,15000)).json();try{faixasTT(j)}catch(e){}try{trechosTrf(j)}catch(e){}
     const sm=j.routes&&j.routes[0]&&j.routes[0].summary;if(!sm)return;
     const fator=sm.noTrafficTravelTimeInSeconds?Math.max(1,sm.travelTimeInSeconds/sm.noTrafficTravelTimeInSeconds):1;
     TRF={fator,atraso:Math.max(0,sm.trafficDelayInSeconds||0),tt:sm.travelTimeInSeconds,cor:fator<1.08?'#34c77b':fator<1.25?'#f2c230':'#ff5b5b'};
@@ -1073,7 +1077,7 @@ async function calcRota(){
 }
 function aplicaRota(r,ajusta){
   try{
-    rota=r;corrRota(rota);passoNav.ni=0;rotaCoords=rota.geometry.coordinates;passoIdx=0;ultFalaPasso=-1;try{montaFaixas()}catch(e){FXL=[]}
+    rota=r;corrRota(rota);passoNav.ni=0;try{map.getSource('rota-trf').setData(vazio())}catch(e){}rotaCoords=rota.geometry.coordinates;passoIdx=0;ultFalaPasso=-1;try{montaFaixas()}catch(e){FXL=[]}
     map.getSource('rota').setData({type:'Feature',geometry:rota.geometry,properties:{}});
     desenhaRad();
     const nr=todos().filter(r=>r.naRota).length;
@@ -1137,6 +1141,10 @@ function ciPerto(lat,lon,de){let bi=-1,bd=40;for(let i=Math.max(0,de);i<rotaCoor
 function montaFaixas(){FXL=[];CUM=[0];faixaFalada=-1;if(!rotaCoords)return;for(let i=1;i<rotaCoords.length;i++)CUM.push(CUM[i-1]+dist(rotaCoords[i-1][1],rotaCoords[i-1][0],rotaCoords[i][1],rotaCoords[i][0]));
   let de=0;(rota.legs||[]).forEach(l=>(l.steps||[]).forEach(st=>(st.intersections||[]).forEach(it=>{if(!infoF(it.lanes))return;const ci=ciPerto(it.location[1],it.location[0],Math.max(0,de-5));if(ci<0)return;de=ci;FXL.push({ci,lanes:it.lanes,src:'osm'})})));faixasMinhas()}
 const DIR_TT={STRAIGHT:'straight',SLIGHT_RIGHT:'slight right',RIGHT:'right',SHARP_RIGHT:'sharp right',SLIGHT_LEFT:'slight left',LEFT:'left',SHARP_LEFT:'sharp left',U_TURN:'uturn'};
+function trechosTrf(j){const r=j.routes&&j.routes[0];if(!r||!rotaCoords||!map.getSource('rota-trf'))return;const pts=(r.legs||[]).flatMap(l=>l.points||[]);const fs=[];let de=0;
+  (r.sections||[]).filter(x=>x.sectionType==='TRAFFIC').forEach(x=>{const a=pts[x.startPointIndex],b=pts[x.endPointIndex];if(!a||!b)return;const i0=ciPerto(a.latitude,a.longitude,Math.max(0,de-5));if(i0<0)return;const i1=ciPerto(b.latitude,b.longitude,i0);if(i1<=i0)return;de=i1;
+    const m=x.magnitudeOfDelay||0,c=(x.simpleCategory==='ROAD_CLOSURE'||m>=3)?'#e53935':m>=2?'#fb8c00':'#fdd835';fs.push({type:'Feature',geometry:{type:'LineString',coordinates:rotaCoords.slice(i0,i1+1)},properties:{c}})});
+  map.getSource('rota-trf').setData({type:'FeatureCollection',features:fs})}
 function faixasTT(j){const r=j.routes&&j.routes[0];if(!r||!rotaCoords)return;const pts=(r.legs||[]).flatMap(l=>l.points||[]);let de=0,n=0;
   (r.sections||[]).filter(x=>x.sectionType==='LANES'&&x.lanes).forEach(x=>{const p=pts[x.startPointIndex];if(!p)return;const lanes=x.lanes.map(l=>({valid:!!l.follow,indications:(l.directions||['STRAIGHT']).map(d=>DIR_TT[d]||'straight')}));if(!infoF(lanes))return;
     const ci=ciPerto(p.latitude,p.longitude,Math.max(0,de-5));if(ci<0)return;de=ci;if(FXL.some(f=>Math.abs(CUM[f.ci]-CUM[ci])<80))return;FXL.push({ci,lanes,src:'tt'});n++});
@@ -1207,7 +1215,7 @@ $('bIniciar').onclick=()=>{
   if(pi)map.easeTo({center:[pi.lon,pi.lat],zoom:17,pitch:60,bearing:head!=null?head:(rotaCoords&&rotaCoords.length>1?rumo(rotaCoords[0][1],rotaCoords[0][0],rotaCoords[1][1],rotaCoords[1][0]):0),padding:{top:Math.round(innerHeight*.42),bottom:0,left:0,right:0},duration:1200});
   fala('Navegação iniciada');passoNav();
 };
-$('bLimpar').onclick=()=>{paraNav();rotas=[];desenhaAlt();rota=null;rotaCoords=null;destino=null;if(mk)mk.remove();map.getSource('rota').setData(vazio());$('rotaInfo').style.display='none';$('bIniciar').disabled=true;$('destino').textContent='Busque um endereço no topo e toque em "Ir para lá".';desenhaRad()};
+$('bLimpar').onclick=()=>{paraNav();try{map.getSource('rota-trf').setData(vazio())}catch(e){}rotas=[];desenhaAlt();rota=null;rotaCoords=null;destino=null;if(mk)mk.remove();map.getSource('rota').setData(vazio());$('rotaInfo').style.display='none';$('bIniciar').disabled=true;$('destino').textContent='Busque um endereço no topo e toque em "Ir para lá".';desenhaRad()};
 
 /* ---------- mapas offline ---------- */
 const lon2x=(l,z)=>Math.floor((l+180)/360*2**z);
