@@ -470,7 +470,7 @@ function ajustaEstilo(s){
       l.paint['text-color']=escu?'#e6ebf2':'#3c4043';l.paint['text-halo-color']=escu?'#0d1726':'#ffffff';l.paint['text-halo-width']=2;
     }
     if(l.type==='line'&&sl==='transportation'&&!/rail|path|arrow|hatching|pedestrian/.test(id)){const cas=/casing/.test(id),mw=/motorway|trunk/.test(id),big=/primary|secondary|tertiary/.test(id);
-      if(escu){l.paint['line-color']=cas?(mw?'#7a5a1a':'#1c2433'):(mw?'#d9a441':big?'#8d9bb3':'#6f7d96')}
+      if(escu){l.paint['line-color']=cas?(mw?'#7a5a1a':'#2a3446'):(mw?'#f2c230':big?'#eef2f8':'#cfd7e3')}
       if(/minor|service|track|tertiary|secondary|primary|street|residential|link/.test(id)&&!mw){l.minzoom=Math.min(l.minzoom||0,12);const g=/secondary|tertiary|primary/.test(id);
         l.paint['line-width']=cas?['interpolate',['exponential',1.5],['zoom'],12,g?3:2,14,g?6:4.5,16,g?13:10,18,g?28:22,20,g?50:40]:['interpolate',['exponential',1.5],['zoom'],12,g?1.8:1.1,14,g?4.4:3.1,16,g?10:7.6,18,g?23:17.5,20,g?44:35];if(cas)l.paint['line-opacity']=1}}
     if(l.type==='symbol'&&sl==='poi'){if(!CFG.lojas)l.layout.visibility='none';else{l.minzoom=Math.min(l.minzoom||0,15);l.layout['text-size']=['interpolate',['linear'],['zoom'],15,12,17,14,19,16];l.layout['text-optional']=true;l.paint['text-color']=escu?'#f0c869':'#8a5a00';l.paint['text-halo-color']=escu?'#0d1726':'#ffffff';l.paint['text-halo-width']=2;if(Array.isArray(l.filter)){l.filter=JSON.parse(JSON.stringify(l.filter).replace(/\["<=",\["get","rank"\],\d+\]/g,'["<=",["get","rank"],40]').replace(/\["<=","rank",\d+\]/g,'["<=","rank",40]'))}}}
@@ -522,9 +522,9 @@ async function start(){
       map.addLayer({id:'sat-rc',type:'line',source:vs,'source-layer':'transportation',minzoom:10,maxzoom:15,filter:flt,layout:{visibility:CFG.sat?'visible':'none','line-cap':'round','line-join':'round'},paint:{'line-color':'#1b1b1b','line-opacity':.6,'line-width':W2}});
       map.addLayer({id:'sat-r',type:'line',source:vs,'source-layer':'transportation',minzoom:10,maxzoom:15,filter:flt,layout:{visibility:CFG.sat?'visible':'none','line-cap':'round','line-join':'round'},paint:{'line-color':['match',['get','class'],['motorway','trunk'],'#ffd34d',['primary','secondary'],'#fff2c4',['track','service'],'#f5e6c8','#ffffff'],'line-opacity':.72,'line-width':W}});
       const sym=(map.getStyle().layers.find(l=>l.type==='symbol')||{}).id,terra=['any',['==',['get','surface'],'unpaved'],['==',['get','class'],'track']];
-      map.addLayer({id:'via-terra',type:'line',source:vs,'source-layer':'transportation',minzoom:15,filter:['all',flt,terra],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#a9784a','line-opacity':.95,'line-width':W}},sym);
-      map.addLayer({id:'via-asf',type:'line',source:vs,'source-layer':'transportation',minzoom:15,filter:['all',flt,['!',terra]],layout:{'line-cap':'butt','line-join':'round'},paint:{'line-color':'#3c4046','line-opacity':.96,'line-width':W}},sym);
-      map.addLayer({id:'via-ml',type:'line',source:vs,'source-layer':'transportation',minzoom:15,filter:['all',['match',['get','class'],['motorway','trunk','primary','secondary','tertiary','minor','street','residential','unclassified'],true,false],['!',terra]],layout:{'line-join':'round'},paint:{'line-color':['case',['==',['get','oneway'],1],'#ffffff','#f2c230'],'line-width':['interpolate',['linear'],['zoom'],15,1,18,3],'line-dasharray':[3,3]}},sym)}}catch(e){}
+      map.addLayer({id:'via-terra',type:'line',source:vs,'source-layer':'transportation',minzoom:15,filter:['all',flt,terra],layout:{visibility:CFG.sat?'none':'visible','line-cap':'round','line-join':'round'},paint:{'line-color':'#a9784a','line-opacity':.95,'line-width':W}},sym);
+      map.addLayer({id:'via-asf',type:'line',source:vs,'source-layer':'transportation',minzoom:15,filter:['all',flt,['!',terra]],layout:{visibility:CFG.sat?'none':'visible','line-cap':'butt','line-join':'round'},paint:{'line-color':CFG.tema==='escuro'?'#aeb6c2':'#8c939c','line-opacity':.92,'line-width':W}},sym);
+      map.addLayer({id:'via-ml',type:'line',source:vs,'source-layer':'transportation',minzoom:15,filter:['all',['match',['get','class'],['motorway','trunk','primary','secondary','tertiary','minor','street','residential','unclassified'],true,false],['!',terra]],layout:{visibility:CFG.sat?'none':'visible','line-join':'round'},paint:{'line-color':['case',['==',['get','oneway'],1],'#ffffff','#ffd84d'],'line-width':['interpolate',['linear'],['zoom'],15,1,18,3],'line-dasharray':[3,3]}},sym)}}catch(e){}
     map.addSource('alt',{type:'geojson',data:vazio()});
     map.addLayer({id:'alt',type:'line',source:'alt',paint:{'line-color':'#9aa7b8','line-width':['interpolate',['linear'],['zoom'],10,4,17,10],'line-opacity':.9},layout:{'line-cap':'round','line-join':'round'}});
     map.on('click','alt',e=>{const i=e.features[0]&&e.features[0].properties.i;if(i!=null)escolheRota(+i)});
@@ -564,6 +564,7 @@ function aplicaSat(){
   $('bSat').classList.toggle('on',CFG.sat);$('bSat').textContent=CFG.sat?'RUA':'SAT';
   map.setLayoutProperty('sat','visibility',CFG.sat?'visible':'none');
   ['sat-r','sat-rc'].forEach(id=>{try{map.setLayoutProperty(id,'visibility',CFG.sat?'visible':'none')}catch(e){}});
+  ['via-terra','via-asf','via-ml'].forEach(id=>{try{map.setLayoutProperty(id,'visibility',CFG.sat?'none':'visible')}catch(e){}});
   for(const l of map.getStyle().layers){
     if(['trf','sat-r','sat-rc','via-terra','via-asf','via-ml','rota-f','loj-c','loj-t','lomb-c','alt','rota','rota-b','rad-c','rad-t','eu','eu-a','sat'].includes(l.id))continue;
     if(l.type==='line'&&l['source-layer']==='transportation')map.setPaintProperty(l.id,'line-opacity',CFG.sat?0.55:1);
@@ -1081,7 +1082,7 @@ async function calcRota(){
 }
 function aplicaRota(r,ajusta){
   try{
-    rota=r;corrRota(rota);passoNav.ni=0;try{map.getSource('rota-trf').setData(vazio())}catch(e){}rotaCoords=rota.geometry.coordinates;passoIdx=0;ultFalaPasso=-1;try{montaFaixas()}catch(e){FXL=[]}
+    rota=r;corrRota(rota);passoNav.ni=0;try{map.getSource('rota-trf').setData(vazio())}catch(e){}corRota(false);rotaCoords=rota.geometry.coordinates;passoIdx=0;ultFalaPasso=-1;try{montaFaixas()}catch(e){FXL=[]}
     map.getSource('rota').setData({type:'Feature',geometry:rota.geometry,properties:{}});
     desenhaRad();
     const nr=todos().filter(r=>r.naRota).length;
@@ -1147,8 +1148,9 @@ function montaFaixas(){FXL=[];CUM=[0];faixaFalada=-1;if(!rotaCoords)return;for(l
 const DIR_TT={STRAIGHT:'straight',SLIGHT_RIGHT:'slight right',RIGHT:'right',SHARP_RIGHT:'sharp right',SLIGHT_LEFT:'slight left',LEFT:'left',SHARP_LEFT:'sharp left',U_TURN:'uturn'};
 function trechosTrf(j){const r=j.routes&&j.routes[0];if(!r||!rotaCoords||!map.getSource('rota-trf'))return;const pts=(r.legs||[]).flatMap(l=>l.points||[]);const fs=[];let de=0;
   (r.sections||[]).filter(x=>x.sectionType==='TRAFFIC').forEach(x=>{const a=pts[x.startPointIndex],b=pts[x.endPointIndex];if(!a||!b)return;const i0=ciPerto(a.latitude,a.longitude,Math.max(0,de-5));if(i0<0)return;const i1=ciPerto(b.latitude,b.longitude,i0);if(i1<=i0)return;de=i1;
-    const m=x.magnitudeOfDelay||0,c=(x.simpleCategory==='ROAD_CLOSURE'||m>=3)?'#e53935':m>=2?'#fb8c00':'#fdd835';fs.push({type:'Feature',geometry:{type:'LineString',coordinates:rotaCoords.slice(i0,i1+1)},properties:{c}})});
-  map.getSource('rota-trf').setData({type:'FeatureCollection',features:fs})}
+    const m=x.magnitudeOfDelay||0,c=(x.simpleCategory==='ROAD_CLOSURE'||m>=3)?'#e53935':'#fdd835';fs.push({type:'Feature',geometry:{type:'LineString',coordinates:rotaCoords.slice(i0,i1+1)},properties:{c}})});
+  map.getSource('rota-trf').setData({type:'FeatureCollection',features:fs});corRota(true)}
+function corRota(v){try{map.setPaintProperty('rota','line-color',v?'#2fbf6a':'#4c8dff');map.setPaintProperty('rota-b','line-color',v?'#17703c':'#1a4fa8')}catch(e){}}
 function faixasTT(j){const r=j.routes&&j.routes[0];if(!r||!rotaCoords)return;const pts=(r.legs||[]).flatMap(l=>l.points||[]);let de=0,n=0;
   (r.sections||[]).filter(x=>x.sectionType==='LANES'&&x.lanes).forEach(x=>{const p=pts[x.startPointIndex];if(!p)return;const lanes=x.lanes.map(l=>({valid:!!l.follow,indications:(l.directions||['STRAIGHT']).map(d=>DIR_TT[d]||'straight')}));if(!infoF(lanes))return;
     const ci=ciPerto(p.latitude,p.longitude,Math.max(0,de-5));if(ci<0)return;de=ci;if(FXL.some(f=>Math.abs(CUM[f.ci]-CUM[ci])<80))return;FXL.push({ci,lanes,src:'tt'});n++});
