@@ -179,7 +179,7 @@ body.nav .maplibregl-ctrl-bottom-left,body.nav .maplibregl-ctrl-bottom-right{dis
 <div id="fix"></div>
 <div id="card"><div class="ch"><div><b id="cN"></b><small id="cE"></small><small id="cH" style="display:none;font-weight:600;margin-top:3px"></small></div><button id="cX" aria-label="Fechar">✕</button></div><div id="cModo"></div><div id="cR" class="mut"></div><div id="cAlt"></div><div class="row"><button class="g" id="cIr" disabled>▶ Iniciar</button><button id="cRota">Partida e passos</button></div><div class="row"><button id="cPark">🅿️ Estacionar perto</button><button id="cFix">⭐ Favorito</button></div></div>
 <button id="bLoc" aria-label="Voltar para a minha posição"></button>
-<button class="g" id="recentra">◎ Centralizar</button><button id="bHud">🪟 Para-brisa</button><div id="dir"><button id="bMenu2" title="Menu">☰</button><button id="bRadAdd2" title="Marcar radar aqui">📷</button><button id="bClima2" title="Tempo agora">⛅</button><button id="bShare2" title="Compartilhar">📤</button><button id="bFx2" title="Cadastrar faixas aqui">🛣️</button><button id="bMovel2" title="Avisar radar móvel aqui">🚓</button><button id="bHud2" title="Para-brisa">🪟</button><button id="bAlt2" title="Rotas alternativas">🔀</button><button id="bMais2" title="Botões">⋮</button></div><div id="clima"></div><div id="hudp"><div class="in" id="hudIn"><div class="al" id="hAl"></div><div class="sp" id="hSp">0</div><div class="ds" id="hDs"></div><div class="ins" id="hIns"></div></div><div class="bt"><button id="hEsp">Espelhar</button><button id="hSai">Sair</button></div></div><button id="bMovel">🚓 Radar móvel aqui</button>
+<button class="g" id="recentra">◎ Centralizar</button><button id="bHud">🪟 Para-brisa</button><div id="dir"><button id="bMenu2" title="Menu">☰</button><button id="bRadAdd2" title="Marcar radar aqui">📷</button><button id="bClima2" title="Tempo agora">⛅</button><button id="bShare2" title="Compartilhar">📤</button><button id="bFx2" title="Cadastrar faixas aqui">🛣️</button><button id="bMovel2" title="Avisar radar móvel aqui">🚓</button><button id="bHud2" title="Para-brisa">🪟</button><button id="bAlt2" title="Rotas alternativas">🔀</button><button id="bSat2" title="Satélite ou ruas">SAT</button><button id="bMais2" title="Botões">⋮</button></div><div id="clima"></div><div id="hudp"><div class="in" id="hudIn"><div class="al" id="hAl"></div><div class="sp" id="hSp">0</div><div class="ds" id="hDs"></div><div class="ins" id="hIns"></div></div><div class="bt"><button id="hEsp">Espelhar</button><button id="hSai">Sair</button></div></div><button id="bMovel">🚓 Radar móvel aqui</button>
 <div id="altPop" style="display:none;position:absolute;left:50%;transform:translateX(-50%);top:120px;z-index:30;width:min(400px,calc(100% - 20px));background:#0b1422f2;color:#fff;border:2px solid var(--gold);border-radius:18px;padding:12px;box-shadow:0 8px 30px #000b"></div><div id="rpop"><button class="x" id="rpX" title="Fechar">✕</button><div class="lim" id="rpL">60</div><div class="mid"><small id="rpK">Radar fixo</small><b id="rpD">300 m</b><div class="bar"><i id="rpB"></i></div></div><div class="spd"><b id="rpV">0</b><small>km/h</small></div></div>
 <div id="rede">Sem internet: usando mapas baixados</div>
 <div id="fab">
@@ -566,7 +566,7 @@ const vazio=()=>({type:'FeatureCollection',features:[]});
 
 function aplicaSat(){
   if(!map||!map.getLayer('sat'))return;
-  $('bSat').classList.toggle('on',CFG.sat);$('bSat').textContent=CFG.sat?'RUA':'SAT';
+  $('bSat').classList.toggle('on',CFG.sat);$('bSat').textContent=CFG.sat?'RUA':'SAT';try{$('bSat2').textContent=CFG.sat?'RUA':'SAT';$('bSat2').style.fontSize='13px'}catch(e){}
   map.setLayoutProperty('sat','visibility',CFG.sat?'visible':'none');
   ['sat-r','sat-rc'].forEach(id=>{try{map.setLayoutProperty(id,'visibility',CFG.sat?'visible':'none')}catch(e){}});
   ['via-terra','via-asf','via-ml'].forEach(id=>{try{map.setLayoutProperty(id,'visibility',CFG.sat?'none':'visible')}catch(e){}});
@@ -712,10 +712,10 @@ function onPos(p){
   meuPos={lat:c.latitude,lon:c.longitude,acc:c.accuracy,v:v||0};
   ultimo={lat:c.latitude,lon:c.longitude,t:now};
   if(map&&map.getSource('eu'))map.getSource('eu').setData({type:'Feature',geometry:{type:'Point',coordinates:[c.longitude,c.latitude]},properties:{px20:Math.min(c.accuracy||0,300)/(0.0746*Math.cos(rad(c.latitude)))}});
-  ponteiro(c.longitude,c.latitude);
+  moveEu(c.longitude,c.latitude);
   $('velN').textContent=v!=null?Math.round(v):'0';
   if(navegando&&seta){seta.setLngLat([c.longitude,c.latitude]);if(head!=null)seta.setRotation(head)}
-  if(seguir&&map&&!gesto&&!map.isZooming()&&!map.isRotating()){const o={center:[c.longitude,c.latitude],duration:900};if(!navegando&&modoLoc===2&&head!=null)o.bearing=head;if(!navegando&&!onPos.z){onPos.z=1;o.zoom=Math.max(map.getZoom(),16.5)}if(navegando){o.zoom=zoomUser!=null?zoomUser:((meuPos.v||0)>70?16:17);if(head!=null)o.bearing=head;o.pitch=60;o.padding={top:Math.round(innerHeight*.42),bottom:0,left:0,right:0}}map.easeTo(o)}
+  if(seguir&&map&&!gesto&&!map.isZooming()&&!map.isRotating()&&(navegando||!onPos.z)){const o={center:[c.longitude,c.latitude],duration:900};if(!navegando&&modoLoc===2&&head!=null)o.bearing=head;if(!navegando&&!onPos.z){onPos.z=1;o.zoom=Math.max(map.getZoom(),16.5)}if(navegando){o.zoom=zoomUser!=null?zoomUser:((meuPos.v||0)>70?16:17);if(head!=null)o.bearing=head;o.pitch=60;o.padding={top:Math.round(innerHeight*.42),bottom:0,left:0,right:0}}map.easeTo(o)}
   radarPerto();
   verificaRadar();
   if(navegando)passoNav();
@@ -1415,6 +1415,12 @@ $('menuB').onclick=()=>abreMenu();$('fecha').onclick=fechaMenu;
 let modoLoc=0,euMk=null;
 const ICL={off:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="#5f6368" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#5f6368"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="#5f6368" stroke-width="2"/></svg>',on:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="7" fill="none" stroke="#1a73e8" stroke-width="2"/><circle cx="12" cy="12" r="3.5" fill="#1a73e8"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4" stroke="#1a73e8" stroke-width="2"/></svg>',bus:'<svg viewBox="0 0 24 24"><path d="M12 2l6 18-6-4-6 4z" fill="#1a73e8"/></svg>'};
 function marcaLoc(){$('bLoc').innerHTML=modoLoc===2?ICL.bus:(modoLoc===1&&seguir?ICL.on:ICL.off)}
+let euA=null;function moveEu(lon,lat){if(!map)return;const de=euMk?euMk.getLngLat():null;cancelAnimationFrame(euA);
+  if(!de||navegando||Math.abs(de.lng-lon)+Math.abs(de.lat-lat)>0.01){ponteiro(lon,lat);if(de&&seguir&&!navegando&&!gesto&&onPos.z)map.easeTo({center:[lon,lat],duration:600});return}
+  const t0=performance.now(),D=900,b0=map.getBearing(),b1=(modoLoc===2&&head!=null)?head:null;let db=b1==null?0:((b1-b0+540)%360)-180;
+  const passo=now=>{const k=Math.min(1,(now-t0)/D),x=de.lng+(lon-de.lng)*k,y=de.lat+(lat-de.lat)*k;ponteiro(x,y);
+    if(seguir&&!navegando&&!gesto&&onPos.z&&!map.isZooming()){const o={center:[x,y]};if(b1!=null)o.bearing=b0+db*k;map.jumpTo(o)}
+    if(k<1)euA=requestAnimationFrame(passo)};euA=requestAnimationFrame(passo)}
 function ponteiro(lon,lat){
   if(!map)return;
   if(!euMk){const el=document.createElement('div');el.className='eu';el.innerHTML='<div class="cone"></div><div class="dot"></div><svg class="sv" viewBox="0 0 48 48"><path d="M24 4L39 41 24 32.5 9 41z" fill="#1a73e8"/><path d="M24 4L39 41 24 32.5z" fill="#1557b0"/><path d="M24 4L39 41 24 32.5 9 41z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>';euMk=new maplibregl.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map'}).setLngLat([lon,lat]).addTo(map)}
@@ -1432,7 +1438,7 @@ $('bLoc').onclick=()=>{
 };
 marcaLoc();desenhaFix();desenhaCar();desenhaModo();setTimeout(leNuvem,1200);
 $('bGps').onclick=()=>{ligaGps();seguir=!seguir||!meuPos;$('bGps').classList.toggle('on',seguir);if(meuPos&&map)map.easeTo({center:[meuPos.lon,meuPos.lat],zoom:Math.max(map.getZoom(),16.5)})};
-$('bSat').onclick=()=>{CFG.sat=!CFG.sat;salvaCfg();aplicaSat()};
+$('bSat').onclick=$('bSat2').onclick=()=>{CFG.sat=!CFG.sat;salvaCfg();aplicaSat()};
 $('bRad').onclick=()=>{$('bRad').classList.toggle('on');desenhaRad()};
 marcaTema();
 $('bBaixarF').onclick=()=>abreMenu('offline');
