@@ -966,7 +966,7 @@ $('bMic').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRec
   try{const r=new SR();r.lang='pt-BR';r.interimResults=false;r.maxAlternatives=1;$('bMic').textContent='🔴';
     r.onresult=e=>{const t=e.results[0][0].transcript;$('q').value=t;busca(t,false)};r.onerror=e=>micErro(e.error);r.onend=()=>{$('bMic').textContent='🎤'};r.start()}catch(e){toast('Busca por voz indisponível aqui.')}};
 let buscaT=null;
-$('q').addEventListener('input',()=>{clearTimeout(buscaT);const q=$('q').value.trim();if(!q){mostraRecentes();return}if(q.length<2){$('res').style.display='none';return}buscaT=setTimeout(()=>busca(q,true),250)});
+$('q').addEventListener('input',()=>{clearTimeout(buscaT);const q=$('q').value.trim();if(!q){if(!navegando&&destino){fechaCard();$('bLimpar').onclick()}mostraRecentes();return}if(q.length<2){$('res').style.display='none';return}buscaT=setTimeout(()=>busca(q,true),250)});
 $('q').addEventListener('focus',()=>{const q=$('q').value.trim();if(!q)mostraRecentes();else if(q.length>1)busca(q,true)});
 let mk=null;
 let autoNav=false;
@@ -1048,7 +1048,7 @@ function escolhe(d){
   mostraHorario(d);
 }
 function fechaCard(){$('card').style.display='none';document.body.classList.remove('card');if(map&&!navegando)map.easeTo({padding:{top:0,bottom:0,left:0,right:0}})}
-$('cX').onclick=()=>{fechaCard();$('bLimpar').onclick()};
+$('cX').onclick=()=>{fechaCard();$('bLimpar').onclick();$('q').value='';$('res').style.display='none'};
 $('cRota').onclick=()=>abreMenu('rota');
 $('cIr').onclick=()=>{if(!rota)return;fechaCard();if(!navegando)$('bIniciar').onclick()};
 const MODOS=[['carro','🚗 Carro'],['moto','🏍️ Moto'],['onibus','🚌 Ônibus'],['bike','🚲 Bicicleta'],['pe','🚶 A pé']];
@@ -1080,7 +1080,7 @@ function desenhaAlt(){try{map.getSource('alt').setData({type:'FeatureCollection'
   $('cAlt').innerHTML=rotas.map((r,i)=>{const dd=Math.round((r.duration-t0)/60);return `<button data-i="${i}" class="${i===rotaSel?'on':''}">${i===rotaSel?'✓ ':''}<b>${fmtT(r.duration)}</b> · ${fmtD(r.distance)}${dd>0?' · +'+dd+' min':i===0?' · mais rápida':' · mesmo tempo'}${r.legs&&r.legs[0]&&r.legs[0].summary?' · por '+esc(r.legs[0].summary):''}</button>`}).join('');$('cAlt').style.display='flex'}
 $('cAlt').onclick=e=>{const b=e.target.closest('button');if(b)escolheRota(+b.dataset.i)};
 async function calcRota(){
-  if(!destino)return;
+  if(!destino)return;const d0=destino;
   if(!online())return toast('Calcular rota precisa de internet.');
   let o=meuPos;const oq=$('origem').value.trim();
   if(oq){const r=await geocode(oq,1);if(r[0])o={lat:r[0].lat,lon:r[0].lon};else return toast('Não achei a partida digitada.')}
@@ -1088,7 +1088,7 @@ async function calcRota(){
   if(!o){$('cR').textContent='Sem GPS agora. Toque em "Partida e passos" e digite de onde vai sair.';toast('Sem GPS: digite a partida no campo Partida.',5000);return}
   try{
     let j=null;for(const u of urlModo(o)){try{j=await (await fetchT(u)).json();if(j.routes&&j.routes.length)break}catch(e){}j=null}
-    if(!j)throw 0;
+    if(!j)throw 0;if(destino!==d0||!destino)return;
     rotas=j.routes.slice(0,3);rotas.forEach(r=>{r.duration*=FATOR[CFG.modo]||1});rotas.sort((a,b)=>a.duration-b.duration);setTimeout(()=>{trafegoRota();pedagiosRota()},50);if(velhaRota&&rotas.length>1){const t0=rotas[0].duration;rotas.forEach(r=>{r._s=r.duration*(1+0.6*sobrepoe(r))+(r.duration>t0*1.3?1e6:0)});rotas.sort((a,b)=>a._s-b._s)}rotaSel=0;aplicaRota(rotas[0],true);desenhaAlt();
   }catch(e){$('cR').textContent='Não consegui calcular a rota agora. Tente de novo em instantes.';toast('Não consegui calcular a rota agora.')}
 }
