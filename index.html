@@ -888,13 +888,19 @@ async function geocode0(q,lim,auto){
   const out=[],vis=new Set();
   const add=x=>{const k=(x.nome+'|'+x.end).toLowerCase();if(vis.has(k))return;vis.add(k);x.km=dist(c.lat,c.lng,x.lat,x.lon);out.push(x)};
   const addPh=j=>(j.features||[]).forEach(f=>{const p=f.properties||{};if(p.countrycode&&p.countrycode!=='BR')return;const rua=[p.street,p.housenumber].filter(Boolean).join(', ');const nome=p.name||rua||p.city||q;const end=[p.name?rua:'',p.district||p.locality,p.city&&p.city!==nome?p.city:'',p.state].filter(Boolean).join(', ');add({lat:f.geometry.coordinates[1],lon:f.geometry.coordinates[0],nome,end,ic:ICO(p),osm:p.osm_type&&p.osm_id?p.osm_type+p.osm_id:null,poi:!!p.name&&p.osm_key!=='highway'&&p.osm_key!=='place'&&p.osm_key!=='boundary'})});
-  const ph=u=>fetchT(u,null,8000).then(r=>r.ok?r.json():{}).catch(()=>({}));
+  const ph=u=>fetchT(u,null,4500).then(r=>r.ok?r.json():{}).catch(()=>({}));
   const R=0.22,base='https://photon.komoot.io/api/?q='+encodeURIComponent(q)+'&lat='+c.lat+'&lon='+c.lng+'&lang=default';
-  const tt=CFG.tt?fetchT('https://api.tomtom.com/search/2/search/'+encodeURIComponent(q)+'.json?key='+encodeURIComponent(CFG.tt)+'&lat='+c.lat.toFixed(5)+'&lon='+c.lng.toFixed(5)+'&radius=60000&countrySet=BR&language=pt-BR&limit=10'+(auto?'&typeahead=true':''),null,8000).then(r=>r.ok?r.json():{}).catch(()=>({})):Promise.resolve({});
-  const [jL,jG,jT]=await Promise.all([ph(base+'&bbox='+(c.lng-R)+','+(c.lat-R)+','+(c.lng+R)+','+(c.lat+R)+'&limit=8'),ph(base+'&zoom=14&location_bias_scale=0.1&bbox=-74,-34,-34,6&limit='+(lim||10)),tt]);
-  (jT.results||[]).forEach(x=>{if(!x.position)return;const a=x.address||{},nome=(x.poi&&x.poi.name)||a.streetName||a.freeformAddress||q;const end=[x.poi?[a.streetName,a.streetNumber].filter(Boolean).join(', '):'',a.municipalitySubdivision,a.municipality,a.countrySubdivision].filter(Boolean).join(', ');add({lat:x.position.lat,lon:x.position.lon,nome,end,ic:x.poi?'📍':'🏠',osm:null,poi:!!x.poi})});
-  addPh(jL);addPh(jG);
-  if(!out.length&&!auto){
+  const ttU=x=>'https://api.tomtom.com/search/2/search/'+encodeURIComponent(q)+'.json?key='+encodeURIComponent(CFG.tt)+'&lat='+c.lat.toFixed(5)+'&lon='+c.lng.toFixed(5)+x+'&countrySet=BR&language=pt-BR&fuzzyLevel=2&minFuzzyLevel=1&idxSet=POI,PAD,Addr,Str,Geo&typeahead=true';
+  const ttF=u=>fetchT(u,null,6000).then(r=>r.ok?r.json():{}).catch(()=>({}));
+  const tt=CFG.tt?ttF(ttU('&radius=60000&limit=10')):Promise.resolve({}),ttB=CFG.tt?ttF(ttU('&limit=10')):Promise.resolve({});
+  const nm=u=>fetchT(u,null,6000).then(r=>r.ok?r.json():[]).catch(()=>[]);
+  const nmB='https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=br&accept-language=pt-BR&q='+encodeURIComponent(q);
+  const nL=auto?Promise.resolve([]):nm(nmB+'&limit=6&viewbox='+(c.lng-.6)+','+(c.lat+.6)+','+(c.lng+.6)+','+(c.lat-.6)),nG=auto?Promise.resolve([]):nm(nmB+'&limit=6');
+  const [jL,jG,jT,jTB,aL,aG]=await Promise.all([ph(base+'&bbox='+(c.lng-R)+','+(c.lat-R)+','+(c.lng+R)+','+(c.lat+R)+'&limit=8'),ph(base+'&zoom=14&location_bias_scale=0.1&bbox=-74,-34,-34,6&limit='+(lim||10)),tt,ttB,nL,nG]);
+  const addN=x=>add({lat:+x.lat,lon:+x.lon,nome:x.name||x.display_name.split(',')[0],end:x.display_name.split(',').slice(1,4).join(',').trim(),ic:'📍',osm:x.osm_type&&x.osm_id?x.osm_type[0].toUpperCase()+x.osm_id:null,poi:!['highway','place','boundary'].includes(x.category)&&!!x.name});
+  (jT.results||[]).concat(jTB.results||[]).forEach(x=>{if(!x.position)return;const a=x.address||{},nome=(x.poi&&x.poi.name)||a.streetName||a.freeformAddress||q;const end=[x.poi?[a.streetName,a.streetNumber].filter(Boolean).join(', '):'',a.municipalitySubdivision,a.municipality,a.countrySubdivision].filter(Boolean).join(', ');add({lat:x.position.lat,lon:x.position.lon,nome,end,ic:x.poi?'📍':'🏠',osm:null,poi:!!x.poi})});
+  addPh(jL);addPh(jG);(aL||[]).forEach(addN);(aG||[]).forEach(addN);
+  if(false){
     try{
       const r=await fetchT('https://nominatim.openstreetmap.org/search?format=jsonv2&limit='+(lim||6)+'&countrycodes=br&accept-language=pt-BR&q='+encodeURIComponent(q)+'&viewbox='+(c.lng-.6)+','+(c.lat+.6)+','+(c.lng+.6)+','+(c.lat-.6),null,10000);
       if(r.ok)(await r.json()).forEach(x=>add({lat:+x.lat,lon:+x.lon,nome:x.name||x.display_name.split(',')[0],end:x.display_name.split(',').slice(1,4).join(',').trim(),ic:'📍',osm:x.osm_type&&x.osm_id?x.osm_type[0].toUpperCase()+x.osm_id:null,poi:!['highway','place','boundary'].includes(x.category)&&!!x.name}));
