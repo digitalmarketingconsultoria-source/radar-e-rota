@@ -805,7 +805,7 @@ async function clima(){
     const pp=j.hourly&&j.hourly.precipitation_probability?Math.max(...j.hourly.precipitation_probability):null;climaFala='Tempo agora: '+DSC+', '+Math.round(c.temperature_2m)+' graus, umidade de '+c.relative_humidity_2m+' por cento'+(pp!=null?', chance de chuva de '+pp+' por cento':'')+', vento de '+Math.round(c.wind_speed_10m)+' quilômetros por hora.';
     const al=[];if(wc>=95)al.push('Tempestade');if(c.wind_gusts_10m>=60)al.push('Rajadas de vento fortes');if(c.precipitation>=7)al.push('Chuva forte');if(wc===45||wc===48)al.push('Neblina');
     const el=$('clima');el.classList.toggle('al',!!al.length);['bClima','bClima2'].forEach(id=>{$(id).innerHTML=ic+'<small>'+Math.round(c.temperature_2m)+'°</small>'});
-    el.innerHTML='<h4>Tempo agora</h4>'+`${ic} ${Math.round(c.temperature_2m)}° · 💨 ${Math.round(c.wind_speed_10m)} km/h · 💧 ${c.relative_humidity_2m}%${pp!=null?' · chuva '+pp+'%':''}${al.length?'<br>⚠️ '+al.join(', '):''}`.replace(' · 💨','<br>💨');if(!clima.mostrou){clima.mostrou=1;mostraClima()}
+    el.innerHTML='<h4>Tempo agora</h4>'+`${ic} ${Math.round(c.temperature_2m)}° · 💨 ${Math.round(c.wind_speed_10m)} km/h · 💧 ${c.relative_humidity_2m}%${pp!=null?' · chuva '+pp+'%':''}${al.length?'<br>⚠️ '+al.join(', '):''}`.replace(' · 💨','<br>💨');if(!clima.mostrou){clima.mostrou=1;if(navigator.userActivation&&!navigator.userActivation.hasBeenActive){mostraClima();const f=()=>{document.removeEventListener('pointerdown',f,true);if(CFG.voz&&climaFala)fala(climaFala)};document.addEventListener('pointerdown',f,true)}else mostraClima(true)}
     if(al.length&&clima.ult!==al.join()){clima.ult=al.join();toast('⚠️ Alerta de tempo: '+al.join(', '),6000);if(CFG.voz)fala('Atenção, '+al.join(' e '))}
   }catch(e){}
 }
@@ -947,9 +947,13 @@ async function busca(q,auto){
   listaRes(rr,q,meuPos?'Mais perto de você primeiro':'Mais perto do mapa primeiro');
 }
 $('busca').onsubmit=e=>{e.preventDefault();busca($('q').value.trim(),false)};
+const URL_INST='https://digitalmarketingconsultoria-source.github.io/radar-e-rota/';
+async function micErro(er){const blq=['not-allowed','service-not-allowed','audio-capture'].includes(er);if(!blq)return toast('Não entendi. Tente de novo.');
+  if(window.google&&google.script){if(await modal('Microfone bloqueado neste link','Neste link o Google não libera o microfone para o app. A busca por voz funciona na versão instalável. Quer abrir agora?','Abrir versão instalável'))window.open(URL_INST,'_blank');return}
+  modal('Permita o microfone','No Chrome, toque no cadeado ao lado do endereço, depois em Permissões, ligue o Microfone e tente de novo.','OK')}
 $('bMic').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return toast('Este navegador não permite busca por voz aqui.',5000);
   try{const r=new SR();r.lang='pt-BR';r.interimResults=false;r.maxAlternatives=1;$('bMic').textContent='🔴';
-    r.onresult=e=>{const t=e.results[0][0].transcript;$('q').value=t;busca(t,false)};r.onerror=e=>toast(e.error==='not-allowed'?'Permita o microfone para buscar por voz.':'Não entendi. Tente de novo.');r.onend=()=>{$('bMic').textContent='🎤'};r.start()}catch(e){toast('Busca por voz indisponível aqui.')}};
+    r.onresult=e=>{const t=e.results[0][0].transcript;$('q').value=t;busca(t,false)};r.onerror=e=>micErro(e.error);r.onend=()=>{$('bMic').textContent='🎤'};r.start()}catch(e){toast('Busca por voz indisponível aqui.')}};
 let buscaT=null;
 $('q').addEventListener('input',()=>{clearTimeout(buscaT);const q=$('q').value.trim();if(!q){mostraRecentes();return}if(q.length<2){$('res').style.display='none';return}buscaT=setTimeout(()=>busca(q,true),250)});
 $('q').addEventListener('focus',()=>{const q=$('q').value.trim();if(!q)mostraRecentes();else if(q.length>1)busca(q,true)});
