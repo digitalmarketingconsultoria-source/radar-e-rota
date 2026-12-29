@@ -976,7 +976,7 @@ function leNuvem(){if(!(window.google&&google.script&&online()))return;
   google.script.run.withSuccessHandler(j=>{try{const sv=JSON.parse(j||'null');if(Array.isArray(sv)&&sv.length&&!MFX.length){MFX=sv;localStorage.mrFaixas=JSON.stringify(MFX);fxLista()}else if(MFX.length)guardaNuvem('faixas',MFX)}catch(e){}}).withFailureHandler(()=>{}).lerDado('faixas')}
 function desenhaFix(){
   $('fix').innerHTML=FIX.map((f,i)=>`<button data-fx="${i}" class="${f.lat==null?'vazio':''}">${esc(f.ic||'⭐')} ${esc(f.n)}${f.lat==null?' +':''}</button>`).join('');
-  $('fixL').innerHTML=FIX.map((f,i)=>`<div class="item"><input data-fn="${i}" value="${esc(f.n)}" maxlength="24"><small class="mut">${f.lat==null?'Ainda não salvo':esc(f.end||(f.lat.toFixed(5)+', '+f.lon.toFixed(5)))}</small><div class="row"><button data-fg="${i}">📍 Minha posição (GPS)</button><button data-fm="${i}">Centro do mapa</button>${destino?`<button data-fd="${i}">Destino escolhido</button>`:''}${f.lat!=null?`<button data-fa="${i}">Apagar</button>`:''}</div></div>`).join('');
+  $('fixL').innerHTML=FIX.map((f,i)=>`<div class="item"><input data-fn="${i}" value="${esc(f.n)}" maxlength="24"><small class="mut">${f.lat==null?'Ainda não salvo':esc(f.end||(f.lat.toFixed(5)+', '+f.lon.toFixed(5)))}</small><div class="row"><button data-fg="${i}">📍 Minha posição (GPS)</button><button data-fm="${i}">Centro do mapa</button><button data-fb="${i}">🔎 Buscar endereço</button>${destino?`<button data-fd="${i}">Destino atual</button>`:''}${f.lat!=null?`<button data-fa="${i}">Apagar</button>`:''}</div></div>`).join('');
 }
 async function endDe(lat,lon){try{const r=await fetchT('https://photon.komoot.io/reverse?lat='+lat+'&lon='+lon+'&lang=default',null,6000);if(r.ok){const p=((await r.json()).features||[{}])[0].properties||{};return corrNome([[p.street,p.housenumber].filter(Boolean).join(', '),p.district||p.locality,p.city].filter(Boolean).join(', '))}}catch(e){}return ''}
 async function poeFix(i,lat,lon,end){FIX[i].lat=lat;FIX[i].lon=lon;FIX[i].end=end||'';salvaFix();toast(FIX[i].n+' salvo.');if(!end&&online()){const e=await endDe(lat,lon);if(e){FIX[i].end=e;salvaFix()}}}
@@ -989,6 +989,7 @@ $('fixL').addEventListener('change',e=>{const i=e.target.dataset.fn;if(i==null)r
 $('fixL').onclick=async e=>{const t=e.target,d=t.dataset;
   if(d.fg!=null){ligaGps();if(!meuPos){toast('Procurando o sinal do GPS...');for(let k=0;k<30&&!meuPos;k++)await new Promise(r=>setTimeout(r,500))}if(!meuPos)return toast('Sem sinal do GPS agora. Tente de novo.');poeFix(+d.fg,meuPos.lat,meuPos.lon)}
   else if(d.fm!=null){const c=map.getCenter();poeFix(+d.fm,c.lat,c.lng)}
+  else if(d.fb!=null){FIXPEND=+d.fb;fechaMenu();$('q').value='';$('q').focus();toast('Digite o endereço de '+FIX[+d.fb].n+' e toque no resultado para salvar.',6000)}
   else if(d.fd!=null&&destino){poeFix(+d.fd,destino.lat,destino.lon,destino.end&&!/nome corrigido/.test(destino.end)?destino.nome+', '+destino.end:destino.nome)}
   else if(d.fa!=null){const i=+d.fa;delete FIX[i].lat;delete FIX[i].lon;delete FIX[i].end;salvaFix()}};
 $('cPark').onclick=()=>{if(!destino)return;fechaCard();$('res').innerHTML='';buscaCat(CATS[0],{lat:destino.lat,lng:destino.lon})};
@@ -1022,8 +1023,9 @@ async function mostraHorario(d){
   if(st){el.textContent=st.txt;el.style.color=st.open?'var(--grn)':'#ff6b6b'}else{el.textContent='Horário: '+oh;el.style.color='var(--mut)'}
   el.style.display='block';
 }
+let FIXPEND=null;
 function escolhe(d){
-  destino=d;guardaRecente(d);desenhaFix();
+  destino=d;guardaRecente(d);if(FIXPEND!=null){const i=FIXPEND;FIXPEND=null;poeFix(i,d.lat,d.lon,d.end&&!/nome corrigido|Lugar fixo/.test(d.end)?d.nome+', '+d.end:d.nome)}desenhaFix();
   if(mk)mk.remove();
   const el=document.createElement('div');el.style.cssText='width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#e5b83b;border:3px solid #fff;box-shadow:0 2px 8px #0008';
   mk=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([d.lon,d.lat]).addTo(map);
