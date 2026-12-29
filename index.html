@@ -365,7 +365,7 @@ body.nav .maplibregl-ctrl-bottom-left,body.nav .maplibregl-ctrl-bottom-right{dis
 const $=id=>document.getElementById(id);
 const OFM='https://tiles.openfreemap.org';
 const SAT='https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass-api.de/api/interpreter'];
+const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter'];
 const PRESETS=[
   {n:'Curitiba e região metropolitana',b:[-49.60,-25.75,-48.95,-25.20]},
   {n:'Só Curitiba',b:[-49.39,-25.65,-49.18,-25.34]},
@@ -936,7 +936,7 @@ function mostraRecentes(){const l=recentes();if(!online()&&!l.length){$('res').s
 async function buscaCat(cat,perto){
   const el=$('res');el.innerHTML='<span class="cab">Procurando '+esc(cat[1].toLowerCase())+' perto...</span>';el.style.display='block';
   const c=perto||(meuPos?{lat:meuPos.lat,lng:meuPos.lon}:map.getCenter());const out=[],vis=new Set();
-  try{const [k,v]=cat[3].split(':');const q=`[out:json][timeout:20];nwr["${k}"="${v}"](around:6000,${c.lat},${c.lng});out center tags 60;`;
+  const [k,v]=cat[3].split(':');try{const q=`[out:json][timeout:20];nwr["${k}"="${v}"](around:6000,${c.lat},${c.lng});out center tags 60;`;
     const jj=await ovp(q,14000);
     if(jj)(jj.elements||[]).forEach(x=>{const t=x.tags||{},lat=x.lat!=null?x.lat:x.center&&x.center.lat,lon=x.lon!=null?x.lon:x.center&&x.center.lon;if(lat==null)return;if(v==='parking'&&(/^(private|no|customers)$/.test(t.access||'')||/street_side|lane|on_street/.test(t.parking||'')))return;const k2=x.type[0].toUpperCase()+x.id;if(vis.has(k2))return;vis.add(k2);if(t.opening_hours)cacheOH[k2]=t.opening_hours;
       out.push({osm:k2,poi:true,lat,lon,nome:t.name||t.brand||(v==='parking'?'Estacionamento'+(t.parking==='multi-storey'?' (prédio)':t.parking==='underground'?' (subsolo)':''):cat[1].replace(/s$/,'')),end:(v==='parking'?[t.fee==='no'?'Grátis':t.fee==='yes'?'Pago':'',t.capacity?t.capacity+' vagas':''].filter(Boolean).join(' · ')+' ':'')+[[t['addr:street'],t['addr:housenumber']].filter(Boolean).join(', '),t['addr:suburb'],t['addr:city']].filter(Boolean).join(', ')||'',ic:cat[0],km:dist(c.lat,c.lng,lat,lon),oh:t.opening_hours||null})})}catch(e){}
