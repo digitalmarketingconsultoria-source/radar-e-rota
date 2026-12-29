@@ -176,7 +176,7 @@ body.nav .maplibregl-ctrl-bottom-left,body.nav .maplibregl-ctrl-bottom-right{dis
 <div id="nav"><div class="l1"><div id="navI"></div><div><div id="navD">--</div><div id="navT">Siga em frente</div></div></div><div id="navL"></div><div id="navN"></div></div>
 <div id="navB"><div class="t"><b id="nbT">--</b><small id="nbS"></small></div><div id="nbH"></div><button class="r" id="bSair">Sair</button></div>
 <div id="fix"></div>
-<div id="card"><div class="ch"><div><b id="cN"></b><small id="cE"></small><small id="cH" style="display:none;font-weight:600;margin-top:3px"></small></div><button id="cX" aria-label="Fechar">✕</button></div><div id="cModo"></div><div id="cR" class="mut"></div><div id="cAlt"></div><div class="row"><button class="g" id="cIr" disabled>▶ Iniciar</button><button id="cRota">Partida e passos</button></div><div class="row"><button id="cPark">🅿️ Estacionar perto</button><button id="cFix">☆ Salvar lugar</button></div></div>
+<div id="card"><div class="ch"><div><b id="cN"></b><small id="cE"></small><small id="cH" style="display:none;font-weight:600;margin-top:3px"></small></div><button id="cX" aria-label="Fechar">✕</button></div><div id="cModo"></div><div id="cR" class="mut"></div><div id="cAlt"></div><div class="row"><button class="g" id="cIr" disabled>▶ Iniciar</button><button id="cRota">Partida e passos</button></div><div class="row"><button id="cPark">🅿️ Estacionar perto</button><button id="cFix">⭐ Favorito</button></div></div>
 <button id="bLoc" aria-label="Voltar para a minha posição"></button>
 <button class="g" id="recentra">◎ Centralizar</button><button id="bHud">🪟 Para-brisa</button><div id="dir"><button id="bMenu2" title="Menu">☰</button><button id="bRadAdd2" title="Marcar radar aqui">📷</button><button id="bClima2" title="Tempo agora">⛅</button><button id="bShare2" title="Compartilhar">📤</button><button id="bFx2" title="Cadastrar faixas aqui">🛣️</button><button id="bMovel2" title="Avisar radar móvel aqui">🚓</button><button id="bHud2" title="Para-brisa">🪟</button></div><div id="clima"></div><div id="hudp"><div class="in" id="hudIn"><div class="al" id="hAl"></div><div class="sp" id="hSp">0</div><div class="ds" id="hDs"></div><div class="ins" id="hIns"></div></div><div class="bt"><button id="hEsp">Espelhar</button><button id="hSai">Sair</button></div></div><button id="bMovel">🚓 Radar móvel aqui</button>
 <div id="rpop"><button class="x" id="rpX" title="Fechar">✕</button><div class="lim" id="rpL">60</div><div class="mid"><small id="rpK">Radar fixo</small><b id="rpD">300 m</b><div class="bar"><i id="rpB"></i></div></div><div class="spd"><b id="rpV">0</b><small>km/h</small></div></div>
@@ -881,9 +881,11 @@ const cacheBusca=new Map();
 function corrNome(n){if(!n)return n;let r=n;CORR.forEach(c=>{if(c.de&&c.para&&r.includes(c.de))r=r.split(c.de).join(c.para)});return r}
 function corrRota(rt){try{rt.legs.forEach(l=>(l.steps||[]).forEach(st=>{if(st.name)st.name=corrNome(st.name);if(st.ref)st.ref=corrNome(st.ref)}));if(rt.legs[0]&&rt.legs[0].summary)rt.legs[0].summary=corrNome(rt.legs[0].summary)}catch(e){}}
 async function geocode(q,lim,auto){return corrBusca(q).concat(await geocode0(q,lim,auto))}
+const CATW=/^(bas[ií]lica|igreja|par[oó]quia|santu[aá]rio|capela|catedral|supermercado|mercado|restaurante|loja|farm[aá]cia|posto|hotel|pousada|escola|col[eé]gio|hospital|cl[ií]nica|do|da|de|dos|das|em)$/i;
+function variaQ(q){const w=q.trim().split(/\s+/);const th=w.map(x=>/^t[aeiouáéíóú]/i.test(x)&&x.length>3?x[0]+'h'+x.slice(1):x.replace(/^(t)h/i,'$1'));const sem=th.filter(x=>!CATW.test(x));const out=[];const sem0=w.filter(x=>!CATW.test(x));if(sem0.length&&sem0.length<w.length)out.push(sem0.join(' '));if(sem.length&&sem.length<th.length)out.push(sem.join(' '));out.push(th.join(' '));return [...new Set(out)]}
 async function geocode0(q,lim,auto){
   const c=meuPos?{lat:meuPos.lat,lng:meuPos.lon}:(map?map.getCenter():{lng:-49.27,lat:-25.43});
-  const ck=q.toLowerCase()+'|'+(lim||8)+'|'+c.lat.toFixed(2)+','+c.lng.toFixed(2);
+  const ck=q.toLowerCase()+'|'+(lim||8)+'|'+c.lat.toFixed(2)+','+c.lng.toFixed(2)+'|'+(auto===true?'a':'n');
   if(cacheBusca.has(ck))return cacheBusca.get(ck);
   const out=[],vis=new Set();
   const add=x=>{const k=(x.nome+'|'+x.end).toLowerCase();if(vis.has(k))return;vis.add(k);x.km=dist(c.lat,c.lng,x.lat,x.lon);out.push(x)};
@@ -895,11 +897,12 @@ async function geocode0(q,lim,auto){
   const tt=CFG.tt?ttF(ttU('&radius=60000&limit=10')):Promise.resolve({}),ttB=CFG.tt?ttF(ttU('&limit=10')):Promise.resolve({});
   const nm=u=>fetchT(u,null,6000).then(r=>r.ok?r.json():[]).catch(()=>[]);
   const nmB='https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=br&accept-language=pt-BR&q='+encodeURIComponent(q);
-  const nL=auto?Promise.resolve([]):nm(nmB+'&limit=6&viewbox='+(c.lng-.6)+','+(c.lat+.6)+','+(c.lng+.6)+','+(c.lat-.6)),nG=auto?Promise.resolve([]):nm(nmB+'&limit=6');
-  const [jL,jG,jT,jTB,aL,aG]=await Promise.all([ph(base+'&bbox='+(c.lng-R)+','+(c.lat-R)+','+(c.lng+R)+','+(c.lat+R)+'&limit=8'),ph(base+'&zoom=14&location_bias_scale=0.1&bbox=-74,-34,-34,6&limit='+(lim||10)),tt,ttB,nL,nG]);
+  const nL=auto===true?Promise.resolve([]):nm(nmB+'&limit=6&viewbox='+(c.lng-.6)+','+(c.lat+.6)+','+(c.lng+.6)+','+(c.lat-.6)),nG=auto===true?Promise.resolve([]):nm(nmB+'&limit=6');
+  const qv=variaQ(q).filter(v=>norm(v)!==norm(q)).slice(0,2),nV=auto===true||q.length<4?Promise.resolve([]):Promise.all(qv.map(v=>nm('https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=br&accept-language=pt-BR&limit=5&q='+encodeURIComponent(v)))).then(a=>a.flat());
+  const [jL,jG,jT,jTB,aL,aG,aV]=await Promise.all([ph(base+'&bbox='+(c.lng-R)+','+(c.lat-R)+','+(c.lng+R)+','+(c.lat+R)+'&limit=8'),ph(base+'&zoom=14&location_bias_scale=0.1&bbox=-74,-34,-34,6&limit='+(lim||10)),tt,ttB,nL,nG,nV]);
   const addN=x=>add({lat:+x.lat,lon:+x.lon,nome:x.name||x.display_name.split(',')[0],end:x.display_name.split(',').slice(1,4).join(',').trim(),ic:'📍',osm:x.osm_type&&x.osm_id?x.osm_type[0].toUpperCase()+x.osm_id:null,poi:!['highway','place','boundary'].includes(x.category)&&!!x.name});
   (jT.results||[]).concat(jTB.results||[]).forEach(x=>{if(!x.position)return;const a=x.address||{},nome=(x.poi&&x.poi.name)||a.streetName||a.freeformAddress||q;const end=[x.poi?[a.streetName,a.streetNumber].filter(Boolean).join(', '):'',a.municipalitySubdivision,a.municipality,a.countrySubdivision].filter(Boolean).join(', ');add({lat:x.position.lat,lon:x.position.lon,nome,end,ic:x.poi?'📍':'🏠',osm:null,poi:!!x.poi})});
-  addPh(jL);addPh(jG);(aL||[]).forEach(addN);(aG||[]).forEach(addN);
+  addPh(jL);addPh(jG);(aL||[]).forEach(addN);(aG||[]).forEach(addN);(aV||[]).forEach(addN);
   if(false){
     try{
       const r=await fetchT('https://nominatim.openstreetmap.org/search?format=jsonv2&limit='+(lim||6)+'&countrycodes=br&accept-language=pt-BR&q='+encodeURIComponent(q)+'&viewbox='+(c.lng-.6)+','+(c.lat+.6)+','+(c.lng+.6)+','+(c.lat-.6),null,10000);
@@ -945,6 +948,7 @@ async function busca(q,auto){
   if(!online()){if(!auto)toast('A busca precisa de internet.');return}
   const seq=++buscaSeq;const el=$('res');
   if(!auto){el.innerHTML='<span class="cab">Buscando...</span>';el.style.display='block'}
+  if(auto===true){clearTimeout(busca.nt);busca.nt=setTimeout(()=>{if($('q').value.trim()===q)busca(q,'tarde')},900)}
   const r=await geocode(q,10,auto);
   if(seq!==buscaSeq)return;
   if(!r.length){if(auto)return;el.innerHTML='<span class="cab">Nada encontrado. Tente com o nome da cidade, ex.: "Rua XV de Novembro, Curitiba".</span>';el.style.display='block';return}
@@ -999,7 +1003,7 @@ $('fixL').onclick=async e=>{const t=e.target,d=t.dataset;
   else if(d.fd!=null&&destino){poeFix(+d.fd,destino.lat,destino.lon,destino.end&&!/nome corrigido/.test(destino.end)?destino.nome+', '+destino.end:destino.nome)}
   else if(d.fa!=null){const i=+d.fa;delete FIX[i].lat;delete FIX[i].lon;delete FIX[i].end;salvaFix()}};
 $('cPark').onclick=()=>{if(!destino)return;fechaCard();$('res').innerHTML='';buscaCat(CATS[0],{lat:destino.lat,lng:destino.lon})};
-$('cFix').onclick=()=>{desenhaFix();abreMenu('ajustes');try{$('fixBox').scrollIntoView({block:'start'})}catch(e){};toast('Escolha a vaga e toque em "Destino escolhido".',4000)};
+$('cFix').onclick=()=>{if(!destino)return;const v0=$('fixEsc');if(v0)v0.remove();const el=document.createElement('div');el.id='fixEsc';el.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:80;background:var(--pn);color:var(--ink);padding:14px;border-radius:14px;box-shadow:0 6px 24px #000a;width:min(92vw,420px)';el.innerHTML='<b>Salvar "'+esc(destino.nome)+'" como:</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">'+FIX.map((f,i)=>`<button data-sf="${i}">${esc(f.ic||'⭐')} ${esc(f.n)}${f.lat!=null?' (trocar)':''}</button>`).join('')+'<button data-sf="x">Cancelar</button></div>';document.body.appendChild(el);el.onclick=e=>{const v=e.target.closest('[data-sf]');if(!v)return;el.remove();if(v.dataset.sf==='x')return;const d=destino;poeFix(+v.dataset.sf,d.lat,d.lon,d.end&&!/nome corrigido|Lugar fixo/.test(d.end)?d.nome+', '+d.end:d.nome);$('cFix').textContent='⭐ Salvo'}};
 /* horário de funcionamento (OpenStreetMap) */
 const DIAS=['Su','Mo','Tu','We','Th','Fr','Sa'];
 function abertoAgora(oh,agora){
@@ -1031,7 +1035,7 @@ async function mostraHorario(d){
 }
 let FIXPEND=null;
 function escolhe(d){
-  destino=d;guardaRecente(d);if(FIXPEND!=null){const i=FIXPEND;FIXPEND=null;poeFix(i,d.lat,d.lon,d.end&&!/nome corrigido|Lugar fixo/.test(d.end)?d.nome+', '+d.end:d.nome)}desenhaFix();
+  destino=d;guardaRecente(d);try{$('cFix').textContent='⭐ Favorito'}catch(e){}if(FIXPEND!=null){const i=FIXPEND;FIXPEND=null;poeFix(i,d.lat,d.lon,d.end&&!/nome corrigido|Lugar fixo/.test(d.end)?d.nome+', '+d.end:d.nome)}desenhaFix();
   if(mk)mk.remove();
   const el=document.createElement('div');el.style.cssText='width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#e5b83b;border:3px solid #fff;box-shadow:0 2px 8px #0008';
   mk=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([d.lon,d.lat]).addTo(map);
