@@ -511,7 +511,7 @@ async function start(){
   map.on('moveend',()=>{try{localStorage.mrView=JSON.stringify({c:map.getCenter().toArray(),z:map.getZoom()})}catch(e){};estima()});
   map.on('dragstart',()=>{if(!seguir)return;seguir=false;modoLoc=0;marcaLoc();$('bGps').classList.remove('on');if(navegando)$('recentra').style.display='block'});
   let primeira=true;
-  map.on('style.load',()=>{
+  map.on('style.load',()=>{RL={};setTimeout(()=>ruasLargas(!navegando),300);
     if(map.getSource('rota'))return;
     map.addSource('rota',{type:'geojson',data:rota?{type:'Feature',geometry:rota.geometry,properties:{}}:vazio()});
     map.addSource('trf',{type:'raster',tiles:['https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?tileSize=256&key='+(CFG.tt||'x')],tileSize:256,maxzoom:20});
@@ -528,8 +528,8 @@ async function start(){
     map.addSource('alt',{type:'geojson',data:vazio()});
     map.addLayer({id:'alt',type:'line',source:'alt',paint:{'line-color':'#9aa7b8','line-width':['interpolate',['linear'],['zoom'],10,4,17,10],'line-opacity':.9},layout:{'line-cap':'round','line-join':'round'}});
     map.on('click','alt',e=>{const i=e.features[0]&&e.features[0].properties.i;if(i!=null)escolheRota(+i)});
-    map.addLayer({id:'rota-b',type:'line',source:'rota',paint:{'line-color':'#1a4fa8','line-width':['interpolate',['linear'],['zoom'],10,8,14,16,17,30,19,44]},layout:{'line-cap':'round','line-join':'round'}});
-    map.addLayer({id:'rota',type:'line',source:'rota',paint:{'line-color':'#4c8dff','line-width':['interpolate',['linear'],['zoom'],10,5,14,11,17,22,19,34]},layout:{'line-cap':'round','line-join':'round'}});
+    map.addLayer({id:'rota-b',type:'line',source:'rota',paint:{'line-color':'#1b2a20','line-width':['interpolate',['linear'],['zoom'],10,8,14,16,17,30,19,44]},layout:{'line-cap':'round','line-join':'round'}});
+    map.addLayer({id:'rota',type:'line',source:'rota',paint:{'line-color':'#2fbf6a','line-width':['interpolate',['linear'],['zoom'],10,5,14,11,17,22,19,34]},layout:{'line-cap':'round','line-join':'round'}});
     map.addSource('rota-trf',{type:'geojson',data:vazio()});
     map.addLayer({id:'rota-trf',type:'line',source:'rota-trf',paint:{'line-color':['get','c'],'line-width':['interpolate',['linear'],['zoom'],10,5,14,11,17,22,19,34]},layout:{'line-cap':'round','line-join':'round'}});
     map.addLayer({id:'rota-f',type:'line',source:'rota',minzoom:14,paint:{'line-color':'#ffffff','line-opacity':.85,'line-width':['interpolate',['linear'],['zoom'],14,1,17,2.5,19,3.5],'line-dasharray':[3,4]},layout:{'line-join':'round'}});
@@ -1158,7 +1158,11 @@ function trechosTrf(j){const r=j.routes&&j.routes[0];if(!r||!rotaCoords||!map.ge
   (r.sections||[]).filter(x=>x.sectionType==='TRAFFIC').forEach(x=>{const a=pts[x.startPointIndex],b=pts[x.endPointIndex];if(!a||!b)return;const i0=ciPerto(a.latitude,a.longitude,Math.max(0,de-5));if(i0<0)return;const i1=ciPerto(b.latitude,b.longitude,i0);if(i1<=i0)return;de=i1;
     const m=x.magnitudeOfDelay||0,c=(x.simpleCategory==='ROAD_CLOSURE'||m>=3)?'#e53935':'#fdd835';fs.push({type:'Feature',geometry:{type:'LineString',coordinates:rotaCoords.slice(i0,i1+1)},properties:{c}})});
   map.getSource('rota-trf').setData({type:'FeatureCollection',features:fs});corRota(true)}
-function corRota(v){try{map.setPaintProperty('rota','line-color',v?'#2fbf6a':'#4c8dff');map.setPaintProperty('rota-b','line-color',v?'#1b2a20':'#1a4fa8')}catch(e){}}
+function corRota(v){try{map.setPaintProperty('rota','line-color','#2fbf6a');map.setPaintProperty('rota-b','line-color','#1b2a20')}catch(e){}}
+let RL={};
+function largW(o,f){if(typeof o==='number')return o*f;if(Array.isArray(o)&&o[0]==='interpolate')return o.map((v,i)=>i>=4&&i%2===0&&typeof v==='number'?v*f:v);if(o&&o.stops)return Object.assign({},o,{stops:o.stops.map(s=>[s[0],typeof s[1]==='number'?s[1]*f:s[1]])});return o}
+function ruasLargas(v){if(!map||!map.getStyle())return;try{map.getStyle().layers.forEach(l=>{if(l.type!=='line')return;const ok=(l['source-layer']==='transportation'&&!/rail|path|pedestrian|arrow|hatching|via-ml/.test(l.id));if(!ok)return;if(!(l.id in RL))RL[l.id]=map.getPaintProperty(l.id,'line-width');const o=RL[l.id];if(o==null)return;map.setPaintProperty(l.id,'line-width',v?largW(o,1.4):o)})}catch(e){}}
+function encerraNav(){paraNav();try{$('bLimpar').onclick()}catch(e){}$('q').value='';$('res').style.display='none';ruasLargas(true)}
 function faixasTT(j){const r=j.routes&&j.routes[0];if(!r||!rotaCoords)return;const pts=(r.legs||[]).flatMap(l=>l.points||[]);let de=0,n=0;
   (r.sections||[]).filter(x=>x.sectionType==='LANES'&&x.lanes).forEach(x=>{const p=pts[x.startPointIndex];if(!p)return;const lanes=x.lanes.map(l=>({valid:!!l.follow,indications:(l.directions||['STRAIGHT']).map(d=>DIR_TT[d]||'straight')}));if(!infoF(lanes))return;
     const ci=ciPerto(p.latitude,p.longitude,Math.max(0,de-5));if(ci<0)return;de=ci;if(FXL.some(f=>Math.abs(CUM[f.ci]-CUM[ci])<80))return;FXL.push({ci,lanes,src:'tt'});n++});
@@ -1208,7 +1212,7 @@ function passoNav(){
   $('nbT').textContent=fmtT(seg);$('nbT').style.color=TRF?TRF.cor:'';if(!velhaRota)$('nbS').textContent=fmtD(rest)+' · chegada '+cheg.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
   if(d<220&&ultFalaPasso!==passoIdx){ultFalaPasso=passoIdx;if($('rpop').style.display!=='flex')fala('Em '+fmtD(d).replace(' m',' metros')+', '+prox.t)}
   if(rest<800&&destino&&passoNav.pk!==destino){passoNav.pk=destino;avisaEstac(destino)}
-  if(prox.t.startsWith('Você chegou')&&d<30){fala('Você chegou ao destino');paraNav();return}
+  if(prox.t.startsWith('Você chegou')&&d<30){fala('Você chegou ao destino');encerraNav();return}
   const dr=distRota(meuPos.lon,meuPos.lat);let fora=dr>35;
   if(!fora&&dr>12&&head!=null&&(meuPos.v||0)>15&&ni<rotaCoords.length-1){const bs=rumo(rotaCoords[ni][1],rotaCoords[ni][0],rotaCoords[ni+1][1],rotaCoords[ni+1][0]);if(difAng(bs,head)>30)fora=true}
   if(fora){if(++foraRota>=3&&online()&&Date.now()-(passoNav.rc||0)>12000){foraRota=0;passoNav.rc=Date.now();velhaRota=rotaCoords?rotaCoords.slice(ni):null;$('nbS').dataset.o=$('nbS').textContent;$('nbS').textContent='Recalculando rota...';calcRota().finally(()=>{velhaRota=null})}}else foraRota=0;
@@ -1217,12 +1221,12 @@ async function avisaEstac(dst){if(!online())return;const q=`[out:json][timeout:1
   const l=(j.elements||[]).filter(x=>{const t=x.tags||{};return !/^(private|no|customers)$/.test(t.access||'')&&!/street_side|lane|on_street/.test(t.parking||'')}).map(x=>{const la=x.lat!=null?x.lat:x.center&&x.center.lat,lo=x.lon!=null?x.lon:x.center&&x.center.lon;return{n:(x.tags||{}).name||'Estacionamento',d:dist(dst.lat,dst.lon,la,lo)}}).filter(x=>!isNaN(x.d)).sort((a,b)=>a.d-b.d);
   if(!l.length)return;const t=(l.length===1?'Há 1 estacionamento':'Há '+l.length+' estacionamentos')+' a até 500 metros do destino. O mais perto: '+l[0].n+', a '+fmtD(l[0].d)+'.';toast('🅿️ '+t,7000);if($('rpop').style.display!=='flex')fala(t.replace(' m.',' metros.'))}
 function paraNav(){navegando=false;document.body.classList.remove('nav');$('nav').style.display='none';$('navB').style.display='none';$('recentra').style.display='none';$('bIniciar').textContent='Iniciar navegação';if(seta){seta.remove();seta=null}if(map){euVisivel(true);map.easeTo({pitch:0,bearing:0,padding:{top:0,bottom:0,left:0,right:0}})}}
-$('bSair').onclick=paraNav;
+$('bSair').onclick=encerraNav;
 $('recentra').onclick=()=>{seguir=true;$('recentra').style.display='none';$('bGps').classList.add('on');if(meuPos)map.easeTo({center:[meuPos.lon,meuPos.lat],zoom:17,pitch:60,bearing:head||map.getBearing(),padding:{top:Math.round(innerHeight*.42),bottom:0,left:0,right:0}})};
 $('bIniciar').onclick=()=>{
-  if(navegando)return paraNav();
+  if(navegando)return encerraNav();
   if(!rota)return;
-  navegando=true;seguir=true;zoomUser=null;$('bGps').classList.add('on');ligaGps();
+  navegando=true;ruasLargas(false);seguir=true;zoomUser=null;$('bGps').classList.add('on');ligaGps();
   $('nav').style.display='block';$('navB').style.display='flex';relogio();desenhaAlt();setTimeout(climaDepoisFala,1800);if(COMP)enviaPos();document.body.classList.add('nav');$('bIniciar').textContent='Parar navegação';fechaMenu();$('res').style.display='none';
   criaSeta();euVisivel(false);
   const pi=getPos();if(pi&&seta){seta.setLngLat([pi.lon,pi.lat]);if(head==null&&rotaCoords&&rotaCoords.length>1)seta.setRotation(rumo(rotaCoords[0][1],rotaCoords[0][0],rotaCoords[1][1],rotaCoords[1][0]))}
