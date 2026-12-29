@@ -1040,7 +1040,7 @@ async function mostraHorario(d){
 }
 let FIXPEND=null;
 function escolhe(d){
-  destino=d;guardaRecente(d);try{$('cFix').textContent='⭐ Favorito'}catch(e){}if(FIXPEND!=null){const i=FIXPEND;FIXPEND=null;poeFix(i,d.lat,d.lon,d.end&&!/nome corrigido|Lugar fixo/.test(d.end)?d.nome+', '+d.end:d.nome)}desenhaFix();
+  if(navegando&&!autoNav){paraNav();try{speechSynthesis.cancel()}catch(e){}}destino=d;guardaRecente(d);try{$('cFix').textContent='⭐ Favorito'}catch(e){}if(FIXPEND!=null){const i=FIXPEND;FIXPEND=null;poeFix(i,d.lat,d.lon,d.end&&!/nome corrigido|Lugar fixo/.test(d.end)?d.nome+', '+d.end:d.nome)}desenhaFix();
   if(mk)mk.remove();
   const el=document.createElement('div');el.style.cssText='width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#e5b83b;border:3px solid #fff;box-shadow:0 2px 8px #0008';
   mk=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([d.lon,d.lat]).addTo(map);
