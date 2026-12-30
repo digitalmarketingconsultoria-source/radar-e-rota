@@ -1177,7 +1177,7 @@ async function rotaOffline(o,d,modo){
   if(!g){g=await roMonta(sel,modo);RO.g={g,bb,modo}}
   const a=roEncaixa(g,o.lon,o.lat),b=roEncaixa(g,d.lon,d.lat);if(a==null)return {erro:'Sem ruas baixadas perto da partida.'};if(b==null)return {erro:'Sem ruas baixadas perto do destino.'};
   const cam=roCaminho(g,a,b);if(!cam)return {erro:'Não achei caminho pelas ruas baixadas.'};
-  const ps=roPassos(g,cam),dur=cam.t*1.15*(FATOR[modo]||1);ps.steps.forEach(s=>{s.duration=ps.dist?dur*s.distance/ps.dist:0});
+  const ps=roPassos(g,cam),dur=cam.t*1.35*(FATOR[modo]||1);ps.steps.forEach(s=>{s.duration=ps.dist?dur*s.distance/ps.dist:0});
   const nomes=ps.steps.map(s=>s.name).filter(Boolean);
   return {off:true,geometry:{type:'LineString',coordinates:ps.P},distance:ps.dist,duration:dur,legs:[{steps:ps.steps,summary:nomes.slice(0,2).join(', ')}]};
 }
