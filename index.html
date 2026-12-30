@@ -179,7 +179,7 @@ body.nav .maplibregl-ctrl-bottom-left,body.nav .maplibregl-ctrl-bottom-right{dis
 <div id="fix"></div>
 <div id="card"><div class="ch"><div><b id="cN"></b><small id="cE"></small><small id="cH" style="display:none;font-weight:600;margin-top:3px"></small></div><button id="cX" aria-label="Fechar">✕</button></div><div id="cModo"></div><div id="cR" class="mut"></div><div id="cAlt"></div><div class="row"><button class="g" id="cIr" disabled>▶ Iniciar</button><button id="cRota">Partida e passos</button></div><div class="row"><button id="cPark">🅿️ Estacionar perto</button><button id="cFix">⭐ Favorito</button></div></div>
 <button id="bLoc" aria-label="Voltar para a minha posição"></button>
-<button class="g" id="recentra">◎ Centralizar</button><button id="bHud">🪟 Para-brisa</button><div id="dir"><button id="bMenu2" title="Menu">☰</button><button id="bRadAdd2" title="Marcar radar aqui">📷</button><button id="bClima2" title="Tempo agora">⛅</button><button id="bShare2" title="Compartilhar">📤</button><button id="bFx2" title="Cadastrar faixas aqui">🛣️</button><button id="bMovel2" title="Avisar radar móvel aqui">🚓</button><button id="bHud2" title="Para-brisa">🪟</button><button id="bAlt2" title="Rotas alternativas">🔀</button><button id="bSat2" title="Satélite ou ruas">SAT</button><button id="bMais2" title="Botões">⋮</button></div><div id="clima"></div><div id="hudp"><div class="in" id="hudIn"><div class="al" id="hAl"></div><div class="sp" id="hSp">0</div><div class="ds" id="hDs"></div><div class="ins" id="hIns"></div></div><div class="bt"><button id="hEsp">Espelhar</button><button id="hSai">Sair</button></div></div><button id="bMovel">🚓 Radar móvel aqui</button>
+<button class="g" id="recentra">◎ Centralizar</button><button id="bHud">🪟 Para-brisa</button><div id="dir"><button id="bMenu2" title="Menu">☰</button><button id="bRadAdd2" title="Marcar radar aqui">📷</button><button id="bClima2" title="Tempo agora">⛅</button><button id="bShare2" title="Compartilhar">📤</button><button id="bFx2" title="Cadastrar faixas aqui">🛣️</button><button id="bMovel2" title="Avisar radar móvel aqui">🚓</button><button id="bHud2" title="Para-brisa">🪟</button><button id="bAlt2" title="Rotas alternativas">🔀</button><button id="bSat2" title="Satélite ou ruas">SAT</button><button id="bPip2" title="Janela pequena (fica por cima de outros apps)">📺</button><button id="bMais2" title="Botões">⋮</button></div><div id="clima"></div><div id="hudp"><div class="in" id="hudIn"><div class="al" id="hAl"></div><div class="sp" id="hSp">0</div><div class="ds" id="hDs"></div><div class="ins" id="hIns"></div></div><div class="bt"><button id="hEsp">Espelhar</button><button id="hSai">Sair</button></div></div><button id="bMovel">🚓 Radar móvel aqui</button>
 <div id="altPop" style="display:none;position:absolute;left:50%;transform:translateX(-50%);top:120px;z-index:30;width:min(400px,calc(100% - 20px));background:#0b1422f2;color:#fff;border:2px solid var(--gold);border-radius:18px;padding:12px;box-shadow:0 8px 30px #000b"></div><div id="rpop"><button class="x" id="rpX" title="Fechar">✕</button><div class="lim" id="rpL">60</div><div class="mid"><small id="rpK">Radar fixo</small><b id="rpD">300 m</b><div class="bar"><i id="rpB"></i></div></div><div class="spd"><b id="rpV">0</b><small>km/h</small></div></div>
 <div id="rede">Sem internet: usando mapas baixados</div>
 <div id="fab">
@@ -192,6 +192,7 @@ body.nav .maplibregl-ctrl-bottom-left,body.nav .maplibregl-ctrl-bottom-right{dis
   <button id="bBaixarF" title="Baixar mapas das cidades">⬇</button>
   <button id="bTema" title="Modo escuro ou claro">☾</button>
   <button id="bNorte" title="Norte para cima">N</button>
+  <button id="bPip" title="Janela pequena (fica por cima de outros apps)">📺</button>
   <button id="bMais" title="Botões">⋮</button>
 </div>
 <div id="capa"><svg viewBox="0 0 160 160"><defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#dce8ff"/></linearGradient></defs><path d="M80 10C50 10 28 33 28 62c0 38 52 86 52 86s52-48 52-86C132 33 110 10 80 10z" fill="url(#cg)"/><path d="M80 34c-16 0-29 13-29 29s13 29 29 29 29-13 29-29-13-29-29-29z" fill="#1d4f9a"/><path d="M80 63l26-15" stroke="#f2c230" stroke-width="5" stroke-linecap="round"/><circle cx="80" cy="63" r="5" fill="#f2c230"/><path d="M58 63a22 22 0 0 1 22-22M65 63a15 15 0 0 1 15-15" stroke="#cfe0ff" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M62 150l6-22h24l6 22" fill="#f2c230" opacity=".9"/><path d="M80 132v14" stroke="#1d4f9a" stroke-width="3" stroke-dasharray="4 3"/></svg><h1>Radar <b>&amp;</b> Rota</h1><p>Navegação e alertas de radar</p></div>
@@ -1439,6 +1440,44 @@ $('bLoc').onclick=()=>{
 marcaLoc();desenhaFix();desenhaCar();desenhaModo();setTimeout(leNuvem,1200);
 $('bGps').onclick=()=>{ligaGps();seguir=!seguir||!meuPos;$('bGps').classList.toggle('on',seguir);if(meuPos&&map)map.easeTo({center:[meuPos.lon,meuPos.lat],zoom:Math.max(map.getZoom(),16.5)})};
 $('bSat').onclick=$('bSat2').onclick=()=>{CFG.sat=!CFG.sat;salvaCfg();aplicaSat()};
+let pipV=null,pipC=null,pipT=null,pipSvg={k:'',img:null};
+function pipQuebra(g,t,max){const w=t.split(/\s+/),l=[];let a='';for(const p of w){const b=a?a+' '+p:p;if(g.measureText(b).width>max&&a){l.push(a);a=p}else a=b}if(a)l.push(a);return l}
+function pipDesenha(){if(!pipC)return;const g=pipC.getContext('2d'),W=pipC.width,H=pipC.height;
+  const rp=$('rpop'),radar=rp&&rp.style.display==='flex',acima=radar&&rp.classList.contains('over');
+  g.fillStyle=acima?'#b71c1c':navegando?'#0f6b45':'#13203a';g.fillRect(0,0,W,H);
+  const v=($('velN').textContent||'0').trim();
+  g.fillStyle='#ffffff';g.textBaseline='alphabetic';
+  if(navegando){
+    const ni=$('navI'),k=ni.innerHTML;
+    if(k!==pipSvg.k){pipSvg.k=k;pipSvg.img=null;const sv=ni.querySelector('svg');if(sv){let x=new XMLSerializer().serializeToString(sv).replace(/currentColor/g,'#ffffff');if(!/xmlns=/.test(x))x=x.replace('<svg','<svg xmlns="http://www.w3.org/2000/svg"');const im=new Image();im.onload=()=>{pipSvg.img=im};im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(x)}}
+    if(pipSvg.img)g.drawImage(pipSvg.img,18,22,120,120);else{g.font='96px sans-serif';g.fillText(ni.textContent.trim()||'⬆',24,118)}
+    g.font='bold 66px sans-serif';g.fillText(($('navD').textContent||'').trim(),156,88);
+    g.font='600 30px sans-serif';pipQuebra(g,($('navT').textContent||'').trim(),W-170).slice(0,2).forEach((t,i)=>g.fillText(t,156,128+i*34));
+    g.fillStyle='#00000055';g.fillRect(0,H-74,W,74);g.fillStyle='#ffffff';
+    g.font='bold 46px sans-serif';g.fillText(v,20,H-22);const vw=g.measureText(v).width;g.font='22px sans-serif';g.fillText('km/h',28+vw,H-24);
+    g.font='bold 34px sans-serif';const eta=($('nbT').textContent||'').trim();g.textAlign='right';g.fillText(eta,W-20,H-24);g.textAlign='left';
+  }else{
+    g.font='bold 120px sans-serif';g.textAlign='center';g.fillText(v,W/2,H/2+30);g.font='28px sans-serif';g.fillText('km/h',W/2,H/2+72);g.textAlign='left';
+  }
+  if(radar){const lim=($('rpL').textContent||'').trim(),d=($('rpD').textContent||'').trim();
+    g.fillStyle=acima?'#ffffff':'#e5b83b';g.fillRect(W-178,10,168,52);g.fillStyle=acima?'#b71c1c':'#13203a';g.font='bold 28px sans-serif';g.textAlign='center';g.fillText('📷 '+(lim?lim+' ':'')+d,W-94,46);g.textAlign='left'}
+}
+async function pipLiga(){
+  if(!document.pictureInPictureEnabled)return toast('Este navegador não abre janela pequena. Use a versão instalável no Chrome.',6000);
+  if(document.pictureInPictureElement){try{await document.exitPictureInPicture()}catch(e){}return}
+  try{
+    if(!pipC){pipC=document.createElement('canvas');pipC.width=480;pipC.height=270}
+    pipDesenha();
+    if(!pipV){pipV=document.createElement('video');pipV.muted=true;pipV.playsInline=true;pipV.setAttribute('playsinline','');pipV.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none';document.body.appendChild(pipV);pipV.srcObject=pipC.captureStream(4);
+      pipV.addEventListener('leavepictureinpicture',()=>{clearInterval(pipT);pipT=null});
+      pipV.addEventListener('enterpictureinpicture',()=>{clearInterval(pipT);pipT=setInterval(pipDesenha,500)})}
+    const pr=pipV.play();const pp=pipV.requestPictureInPicture();await Promise.all([pr,pp]);
+    toast('Janela pequena ligada. Pode sair do app que ela fica por cima.',4000);
+  }catch(e){toast('Não consegui abrir a janela pequena aqui. Na versão instalável no Chrome costuma funcionar.',6000)}
+}
+try{navigator.mediaSession&&navigator.mediaSession.setActionHandler('enterpictureinpicture',()=>{if(navegando)pipLiga()})}catch(e){}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&navegando&&CFG.pipAuto!==false&&pipV&&!document.pictureInPictureElement){try{pipV.play();pipV.requestPictureInPicture().catch(()=>{})}catch(e){}}});
+$('bPip').onclick=$('bPip2').onclick=pipLiga;
 $('bRad').onclick=()=>{$('bRad').classList.toggle('on');desenhaRad()};
 marcaTema();
 $('bBaixarF').onclick=()=>abreMenu('offline');
