@@ -1056,6 +1056,141 @@ async function buscaOffline(q,auto){
   listaRes(rr,q,'Sem sinal · buscando no mapa baixado');
 }
 let rotaAuto=false;window.__bx={preparaBX,buscaOffline,BX};
+/* ---------- rota aproximada sem sinal (com o mapa baixado) ---------- */
+const RO={g:null};
+function lerLinhas(buf,camadas){
+  const b=new Uint8Array(buf),td=new TextDecoder();let p=0;const out=[];
+  const vi=()=>{let r=0,m=1,c;do{c=b[p++];r+=(c&127)*m;m*=128}while(c&128&&p<b.length);return r};
+  const pula=t=>{if(t===0)vi();else if(t===1)p+=8;else if(t===2){const l=vi();p+=l}else if(t===5)p+=4;else p=b.length};
+  const zz=x=>(x>>>1)^-(x&1);
+  while(p<b.length){const k=vi(),f=k>>3,t=k&7;if(f===3&&t===2){const l=vi(),fim=p+l;try{camada(fim)}catch(e){}p=fim}else pula(t)}
+  return out;
+  function camada(fim){
+    let nome='',ext=4096;const keys=[],vals=[],fs=[];
+    while(p<fim){const k=vi(),f=k>>3,t=k&7;
+      if(f===1&&t===2){const l=vi();nome=td.decode(b.subarray(p,p+l));p+=l;if(!camadas[nome]){p=fim;return}}
+      else if(f===2&&t===2){const l=vi();fs.push([p,p+l]);p+=l}
+      else if(f===3&&t===2){const l=vi();keys.push(td.decode(b.subarray(p,p+l)));p+=l}
+      else if(f===4&&t===2){const l=vi(),fe=p+l;let v=null;while(p<fe){const k2=vi(),f2=k2>>3,t2=k2&7;
+          if(f2===1&&t2===2){const l2=vi();v=td.decode(b.subarray(p,p+l2));p+=l2}
+          else if(f2===2&&t2===5){v=new DataView(b.buffer,b.byteOffset+p,4).getFloat32(0,true);p+=4}
+          else if(f2===3&&t2===1){v=new DataView(b.buffer,b.byteOffset+p,8).getFloat64(0,true);p+=8}
+          else if((f2===4||f2===5)&&t2===0)v=vi();else if(f2===6&&t2===0)v=zz(vi());else if(f2===7&&t2===0)v=!!vi();else pula(t2)}
+        vals.push(v);p=fe}
+      else if(f===5&&t===0)ext=vi();else pula(t)}
+    if(!camadas[nome])return;
+    for(const [s,e] of fs){p=s;const pr={};let tipo=0,ls=[];
+      while(p<e){const k=vi(),f=k>>3,t=k&7;
+        if(f===2&&t===2){const l=vi(),te=p+l;while(p<te){const ki=vi(),v2=vi();pr[keys[ki]]=vals[v2]}}
+        else if(f===3&&t===0)tipo=vi();
+        else if(f===4&&t===2){const l=vi(),ge=p+l;let cx=0,cy=0,cur=null;while(p<ge){const ci=vi(),cmd=ci&7,n=ci>>3;
+            if(cmd===1){for(let i=0;i<n&&p<ge;i++){cx+=zz(vi());cy+=zz(vi());cur=[cx,cy];ls.push(cur)}}
+            else if(cmd===2){for(let i=0;i<n&&p<ge;i++){cx+=zz(vi());cy+=zz(vi());cur.push(cx,cy)}}}}
+        else pula(t)}
+      if(tipo===2)out.push({c:nome,pr,ls,ext})}
+  }
+}
+const RO_VEL={motorway:90,trunk:80,primary:60,secondary:50,tertiary:40,minor:30,service:15,track:12};
+function roPeso(pr,modo){const c=String(pr.class||'');if(/construction|ferry|rail|transit|aerialway/.test(c))return 0;
+  if(modo==='pe'){if(c==='motorway'||c==='trunk')return 0;return 5}
+  if(modo==='bike'){if(c==='motorway')return 0;if(c==='path'&&!/cycleway/.test(pr.subclass||''))return 0;return 15}
+  let v=RO_VEL[c]||0;if(pr.ramp===1&&v)v=Math.min(v,50);if(modo==='moto')v*=1.05;if(modo==='onibus')v*=.85;return v}
+const roZ14=(gx,gy)=>{const n=4096*16384;return [gx/n*360-180,Math.atan(Math.sinh(Math.PI*(1-2*gy/n)))*180/Math.PI]};
+const roG=(lon,lat)=>{const n=4096*16384;return [(lon+180)/360*n,(1-Math.log(Math.tan(rad(lat))+1/Math.cos(rad(lat)))/Math.PI)/2*n]};
+function roLista(b,z){const t=[];const x0=lon2x(b[0],z),x1=lon2x(b[2],z),y0=lat2y(b[3],z),y1=lat2y(b[1],z);for(let x=x0;x<=x1;x++)for(let y=y0;y<=y1;y++)t.push(z+'/'+x+'/'+y);return t}
+async function roBlocos(o,d){
+  const areas=(await all('areas'))||[];const zs=[...new Set(areas.map(a=>a.z||14))].filter(z=>z<14).sort((a,b)=>b-a),zLow=zs[0]||null;
+  const tem=new Set(await keys('tiles')),dd=dist(o.lat,o.lon,d.lat,d.lon),pad=Math.max(.025,dd/111000*.3);
+  const bb=[Math.min(o.lon,d.lon)-pad,Math.min(o.lat,d.lat)-pad,Math.max(o.lon,d.lon)+pad,Math.max(o.lat,d.lat)+pad];
+  let z14=roLista(bb,14).filter(k=>tem.has(k)),sel;
+  if(z14.length<=900&&(dd<20000||!zLow))sel=z14;
+  else{const perto=q=>roLista([q.lon-.04,q.lat-.04,q.lon+.04,q.lat+.04],14).filter(k=>tem.has(k));sel=perto(o).concat(perto(d));if(zLow)sel=sel.concat(roLista(bb,zLow).filter(k=>tem.has(k)));else sel=sel.concat(z14.slice(0,1500))}
+  return {sel:[...new Set(sel)],bb};
+}
+async function roMonta(sel,modo){
+  const id=new Map(),X=[],Y=[],Z=[],adj=[],segs=[],nomes=[];
+  const no=(gx,gy,z)=>{const k=Math.round(gx)+','+Math.round(gy);let i=id.get(k);if(i==null){i=X.length;id.set(k,i);X.push(Math.round(gx));Y.push(Math.round(gy));Z.push(z);adj.push([])}return i};
+  const mPor=Y0=>{const ll=roZ14(0,Y0);return 40075016*Math.cos(rad(ll[1]))/(4096*16384)};
+  const liga=(a,b,v,ow,pr)=>{if(a===b)return;const m=mPor(Y[a]),L=Math.hypot(X[a]-X[b],Y[a]-Y[b])*m,s=L/(v/3.6);if(ow>=0)adj[a].push([b,s,L,pr]);if(ow<=0)adj[b].push([a,s,L,pr])};
+  for(let i=0;i<sel.length;i+=30){const parte=sel.slice(i,i+30),bufs=await getMuitos(parte);
+    for(let j=0;j<parte.length;j++){const ab=bufs[j];if(!ab||!ab.byteLength)continue;const [z,tx,ty]=parte[j].split('/').map(Number);let fs;try{fs=lerLinhas(await bxDescomp(ab),{transportation:1,transportation_name:1})}catch(e){continue}
+      for(const f of fs){const k=4096/f.ext*2**(14-z),ox=tx*f.ext,oy=ty*f.ext;
+        if(f.c==='transportation_name'){const nm=f.pr['name:pt']||f.pr.name||f.pr.ref;if(!nm||z<14)continue;for(const l of f.ls)for(let q=2;q<l.length;q+=2)nomes.push([(ox+l[q-2])*k,(oy+l[q-1])*k,(ox+l[q])*k,(oy+l[q+1])*k,nm]);continue}
+        const v=roPeso(f.pr,modo);if(!v)continue;const ow=modo==='pe'?0:(f.pr.oneway===1?1:f.pr.oneway===-1?-1:0),br=f.pr.brunnel||'',pr={c:f.pr.class,br,r:f.pr.ramp===1};
+        for(const l of f.ls){let prev=no((ox+l[0])*k,(oy+l[1])*k,z);for(let q=2;q<l.length;q+=2){const cur=no((ox+l[q])*k,(oy+l[q+1])*k,z);if(cur!==prev){liga(prev,cur,v,ow,pr);segs.push([prev,cur,v,ow,pr])}prev=cur}}}}
+    await new Promise(r=>setTimeout(r,0))}
+  // grade para achar segmentos perto
+  const C=400,G=new Map(),gk=(x,y)=>Math.floor(x/C)+','+Math.floor(y/C);
+  segs.forEach((s,i)=>{const a=s[0],b=s[1],x0=Math.min(X[a],X[b]),x1=Math.max(X[a],X[b]),y0=Math.min(Y[a],Y[b]),y1=Math.max(Y[a],Y[b]);for(let gx=Math.floor(x0/C);gx<=Math.floor(x1/C);gx++)for(let gy=Math.floor(y0/C);gy<=Math.floor(y1/C);gy++){const kk=gx+','+gy;if(!G.has(kk))G.set(kk,[]);G.get(kk).push(i)}});
+  const NG=new Map();nomes.forEach((s,i)=>{const kk=gk((s[0]+s[2])/2,(s[1]+s[3])/2);if(!NG.has(kk))NG.set(kk,[]);NG.get(kk).push(i)});
+  const g={id,X,Y,Z,adj,segs,G,C,nomes,NG,mPor,liga,no};
+  // cruzamentos sem ponto comum (ruas que se cruzam no mesmo nível)
+  const nSeg=segs.length;
+  for(const lst of G.values()){if(lst.length<2||lst.length>400)continue;for(let u=0;u<lst.length;u++){const s1=segs[lst[u]];for(let w=u+1;w<lst.length;w++){const s2=segs[lst[w]];if(s1[0]===s2[0]||s1[0]===s2[1]||s1[1]===s2[0]||s1[1]===s2[1])continue;if((s1[4].br||s2[4].br)&&s1[4].br!==s2[4].br)continue;if(s1[4].br&&s2[4].br)continue;
+    const ax=X[s1[0]],ay=Y[s1[0]],bx=X[s1[1]],by=Y[s1[1]],cx=X[s2[0]],cy=Y[s2[0]],dx=X[s2[1]],dy=Y[s2[1]],den=(bx-ax)*(dy-cy)-(by-ay)*(dx-cx);if(!den)continue;
+    const t=((cx-ax)*(dy-cy)-(cy-ay)*(dx-cx))/den,t2=((cx-ax)*(by-ay)-(cy-ay)*(bx-ax))/den;if(t<=.02||t>=.98||t2<=.02||t2>=.98)continue;
+    const ix=ax+t*(bx-ax),iy=ay+t*(by-ay),ni=no(ix,iy,14);liga(s1[0],ni,s1[2],s1[3],s1[4]);liga(ni,s1[1],s1[2],s1[3],s1[4]);liga(s2[0],ni,s2[2],s2[3],s2[4]);liga(ni,s2[1],s2[2],s2[3],s2[4])}}}
+  // pontas soltas: liga na rua mais perto (fim de bloco, encontro em T)
+  const grau=new Array(X.length).fill(0);for(const s of segs){grau[s[0]]++;grau[s[1]]++}
+  for(let i=0;i<X.length;i++){if(grau[i]!==1)continue;const pr=roPerto(g,X[i],Y[i],i,nSeg);if(!pr)continue;const lim=(Z[i]===Z[segs[pr.si][0]]?15:60)/g.mPor(Y[i]);if(pr.d>lim)continue;
+    const s=segs[pr.si],pn=no(pr.x,pr.y,14);if(pn!==s[0]&&pn!==s[1]){liga(s[0],pn,s[2],s[3],s[4]);liga(pn,s[1],s[2],s[3],s[4])}liga(i,pn,Math.max(5,s[2]),0,s[4])}
+  return g;
+}
+function roPerto(g,x,y,excl,nSeg){const {X,Y,segs,G,C}=g;let best=null;const cx=Math.floor(x/C),cy=Math.floor(y/C);
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=G.get((cx+a)+','+(cy+b));if(!l)continue;for(const si of l){if(nSeg!=null&&si>=nSeg)continue;const s=segs[si];if(s[0]===excl||s[1]===excl)continue;
+    const ax=X[s[0]],ay=Y[s[0]],bx=X[s[1]],by=Y[s[1]],vx=bx-ax,vy=by-ay,L=vx*vx+vy*vy;let t=L?((x-ax)*vx+(y-ay)*vy)/L:0;t=Math.max(0,Math.min(1,t));const px=ax+t*vx,py=ay+t*vy,d=Math.hypot(x-px,y-py);if(!best||d<best.d)best={d,si,x:px,y:py,t}}}
+  return best}
+function roEncaixa(g,lon,lat){const [x,y]=roG(lon,lat);let pr=null;for(const C2 of [1,3,8]){pr=roPertoR(g,x,y,C2);if(pr)break}if(!pr)return null;if(pr.d*g.mPor(y)>600)return null;
+  const s=g.segs[pr.si],pn=g.no(pr.x,pr.y,14);if(pn!==s[0]&&pn!==s[1]){g.liga(s[0],pn,s[2],s[3],s[4]);g.liga(pn,s[1],s[2],s[3],s[4])}return pn}
+function roPertoR(g,x,y,R){const {X,Y,segs,G,C}=g;let best=null;const cx=Math.floor(x/C),cy=Math.floor(y/C);
+  for(let a=-R;a<=R;a++)for(let b=-R;b<=R;b++){const l=G.get((cx+a)+','+(cy+b));if(!l)continue;for(const si of l){const s=segs[si];const ax=X[s[0]],ay=Y[s[0]],bx=X[s[1]],by=Y[s[1]],vx=bx-ax,vy=by-ay,L=vx*vx+vy*vy;let t=L?((x-ax)*vx+(y-ay)*vy)/L:0;t=Math.max(0,Math.min(1,t));const px=ax+t*vx,py=ay+t*vy,d=Math.hypot(x-px,y-py);if(!best||d<best.d)best={d,si,x:px,y:py}}}
+  return best}
+function roCaminho(g,a,b){const {X,Y,adj}=g,N=X.length,dist2=new Float64Array(N).fill(Infinity),prev=new Int32Array(N).fill(-1),pe=new Array(N);
+  const m=g.mPor(Y[b]),h=i=>Math.hypot(X[i]-X[b],Y[i]-Y[b])*m/25;const H=[];const push=(f,i)=>{H.push([f,i]);let k=H.length-1;while(k){const q=(k-1)>>1;if(H[q][0]<=H[k][0])break;[H[q],H[k]]=[H[k],H[q]];k=q}};
+  const pop=()=>{const top=H[0],last=H.pop();if(H.length){H[0]=last;let k=0;for(;;){const l=2*k+1,r=l+1;let s=k;if(l<H.length&&H[l][0]<H[s][0])s=l;if(r<H.length&&H[r][0]<H[s][0])s=r;if(s===k)break;[H[s],H[k]]=[H[k],H[s]];k=s}}return top};
+  dist2[a]=0;push(h(a),a);let n=0;
+  while(H.length){const [f,u]=pop();if(u===b)break;if(f-h(u)>dist2[u]+1e-6)continue;if(++n>600000)return null;for(const e of adj[u]){const nd=dist2[u]+e[1];if(nd<dist2[e[0]]){dist2[e[0]]=nd;prev[e[0]]=u;pe[e[0]]=e;push(nd+h(e[0]),e[0])}}}
+  if(!isFinite(dist2[b]))return null;const nos=[],ar=[];for(let v=b;v!==-1;v=prev[v]){nos.push(v);if(pe[v])ar.push(pe[v])}nos.reverse();ar.reverse();return {nos,ar,t:dist2[b]}}
+function roNome(g,x,y){const {nomes,NG,C}=g,cx=Math.floor(x/C),cy=Math.floor(y/C);let best=null,bd=Infinity;
+  for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const l=NG.get((cx+a)+','+(cy+b));if(!l)continue;for(const i of l){const s=nomes[i],vx=s[2]-s[0],vy=s[3]-s[1],L=vx*vx+vy*vy;let t=L?((x-s[0])*vx+(y-s[1])*vy)/L:0;t=Math.max(0,Math.min(1,t));const d=Math.hypot(x-s[0]-t*vx,y-s[1]-t*vy);if(d<bd){bd=d;best=s[4]}}}
+  return bd*g.mPor(y)<18?best:''}
+function roModif(a){const x=Math.abs(a),lado=a>0?'right':'left';if(x<20)return 'straight';if(x<50)return 'slight '+lado;if(x<135)return lado;if(x<170)return 'sharp '+lado;return 'uturn'}
+function roPassos(g,cam){
+  const {X,Y,nos,adj}=g;const P=cam.nos.map(i=>roZ14(X[i],Y[i]));const N=cam.nos;
+  const nm=[];for(let i=0;i<N.length-1;i++){nm.push(roNome(g,(X[N[i]]+X[N[i+1]])/2,(Y[N[i]]+Y[N[i+1]])/2))}
+  for(let i=1;i<nm.length-1;i++){if(!nm[i]&&nm[i-1]&&nm[i-1]===nm[i+1])nm[i]=nm[i-1]}
+  const cum=[0];for(let i=1;i<P.length;i++)cum.push(cum[i-1]+dist(P[i-1][1],P[i-1][0],P[i][1],P[i][0]));
+  const rumoEm=(i,dir)=>{let j=i;const alvo=cum[i]+dir*25;if(dir>0){while(j<P.length-1&&cum[j]<alvo)j++;return rumo(P[i][1],P[i][0],P[j][1],P[j][0])}while(j>0&&cum[j]>alvo)j--;return rumo(P[j][1],P[j][0],P[i][1],P[i][0])};
+  const grau=new Map();
+  const man=[{i:0,type:'depart',modifier:'straight',name:nm[0]||''}];
+  for(let i=1;i<N.length-1;i++){
+    const ang=((rumoEm(i,1)-rumoEm(i,-1)+540)%360)-180,mudouNome=nm[i]&&nm[i]!==nm[i-1]&&nm[i-1],cruz=(adj[N[i]]||[]).length>=3||Math.abs(ang)>=60;
+    if(Math.abs(ang)>=35&&cruz){const ult=man[man.length-1];if(cum[i]-cum[ult.i]<20&&ult.type!=='depart'){ult.modifier=roModif(ang);ult.name=nm[i]||ult.name;continue}man.push({i,type:'turn',modifier:roModif(ang),name:nm[i]||''})}
+    else if(mudouNome&&Math.abs(ang)<35){const ult=man[man.length-1];if(cum[i]-cum[ult.i]<60)continue;man.push({i,type:'new name',modifier:'straight',name:nm[i]})}}
+  man.push({i:P.length-1,type:'arrive',modifier:'straight',name:''});
+  const steps=man.map((m,k)=>{const fim=k<man.length-1?man[k+1].i:m.i;return {name:m.name,distance:cum[fim]-cum[m.i],duration:0,maneuver:{type:m.type,modifier:m.modifier,location:P[m.i]},geometry:{type:'LineString',coordinates:P.slice(m.i,fim+1)}}});
+  return {P,steps,dist:cum[cum.length-1]};
+}
+async function rotaOffline(o,d,modo){
+  modo=modo||CFG.modo;const {sel,bb}=await roBlocos(o,d);if(!sel.length)return {erro:'Sem mapa baixado nessa região.'};
+  let g=RO.g&&RO.g.modo===modo&&RO.g.bb[0]<=bb[0]&&RO.g.bb[1]<=bb[1]&&RO.g.bb[2]>=bb[2]&&RO.g.bb[3]>=bb[3]?RO.g.g:null;
+  if(!g){g=await roMonta(sel,modo);RO.g={g,bb,modo}}
+  const a=roEncaixa(g,o.lon,o.lat),b=roEncaixa(g,d.lon,d.lat);if(a==null)return {erro:'Sem ruas baixadas perto da partida.'};if(b==null)return {erro:'Sem ruas baixadas perto do destino.'};
+  const cam=roCaminho(g,a,b);if(!cam)return {erro:'Não achei caminho pelas ruas baixadas.'};
+  const ps=roPassos(g,cam),dur=cam.t*1.15*(FATOR[modo]||1);ps.steps.forEach(s=>{s.duration=ps.dist?dur*s.distance/ps.dist:0});
+  const nomes=ps.steps.map(s=>s.name).filter(Boolean);
+  return {off:true,geometry:{type:'LineString',coordinates:ps.P},distance:ps.dist,duration:dur,legs:[{steps:ps.steps,summary:nomes.slice(0,2).join(', ')}]};
+}
+async function calcRotaOff(o,d0){
+  if(!navegando)$('cR').textContent='Sem sinal: calculando uma rota aproximada pelo mapa baixado...';
+  let r;try{r=await rotaOffline(o,d0)}catch(e){r={erro:'Não consegui calcular sem sinal.'}}
+  if(destino!==d0)return;
+  if(!r||r.erro){if(!navegando)$('cR').textContent=(r&&r.erro||'Não consegui calcular sem sinal.')+' A rota é calculada sozinha quando o sinal voltar.';return}
+  rotas=[r];rotaSel=0;aplicaRota(r,!navegando);desenhaAlt();
+  if(!navegando)$('cR').insertAdjacentHTML('beforeend','<br><span style="color:var(--gold);font-weight:700">Rota aproximada sem sinal: confira as placas e a mão das ruas.</span>');
+}
+window.__ro={rotaOffline,RO,calcRotaOff};
+
 async function busca(q,auto){
   if(!q||q.length<2)return;
   if(!online())return buscaOffline(q,auto);
@@ -1104,7 +1239,6 @@ function desenhaFix(){
 async function endDe(lat,lon){try{const r=await fetchT('https://photon.komoot.io/reverse?lat='+lat+'&lon='+lon+'&lang=default',null,6000);if(r.ok){const p=((await r.json()).features||[{}])[0].properties||{};return corrNome([[p.street,p.housenumber].filter(Boolean).join(', '),p.district||p.locality,p.city].filter(Boolean).join(', '))}}catch(e){}return ''}
 async function poeFix(i,lat,lon,end){FIX[i].lat=lat;FIX[i].lon=lon;FIX[i].end=end||'';salvaFix();toast(FIX[i].n+' salvo.');if(!end&&online()){const e=await endDe(lat,lon);if(e){FIX[i].end=e;salvaFix()}}}
 function vaiFix(i){const f=FIX[i];if(f.lat==null){abreMenu('ajustes');try{$('fixBox').scrollIntoView({block:'start'})}catch(e){};toast('Salve primeiro onde fica: '+f.n);return}
-  if(!online())toast('Sem sinal: a rota é calculada quando o sinal voltar.');
   autoNav=false;escolhe({nome:f.n,end:f.end||'Lugar fixo',lat:f.lat,lon:f.lon,ic:f.ic})}
 $('fix').onclick=e=>{const b=e.target.closest('[data-fx]');if(b)vaiFix(+b.dataset.fx)};
 $('fix').oncontextmenu=e=>{e.preventDefault();abreMenu('ajustes');try{$('fixBox').scrollIntoView({block:'start'})}catch(x){}};
@@ -1155,9 +1289,9 @@ function escolhe(d){
   map.flyTo({center:[d.lon,d.lat],zoom:16,padding:{top:0,bottom:180,left:0,right:0}});
   $('destino').innerHTML=`<b>${esc(d.nome)}</b><br>${esc(d.end)}<div class="row"><button class="g" id="bIr">Ir para lá</button></div>`;
   $('bIr').onclick=calcRota;
-  $('cN').textContent=d.nome;$('cE').textContent=d.end;$('cIr').disabled=true;$('cR').textContent=online()?'Calculando a rota...':'Sem sinal agora. A rota é calculada sozinha quando o sinal voltar.';
+  $('cN').textContent=d.nome;$('cE').textContent=d.end;$('cIr').disabled=true;$('cR').textContent=online()?'Calculando a rota...':'Sem sinal: calculando uma rota aproximada pelo mapa baixado...';
   $('card').style.display='block';document.body.classList.add('card');fechaMenu();
-  if(online())calcRota();
+  calcRota();
   mostraHorario(d);
 }
 function fechaCard(){$('card').style.display='none';document.body.classList.remove('card');if(map&&!navegando)map.easeTo({padding:{top:0,bottom:0,left:0,right:0}})}
@@ -1191,7 +1325,7 @@ async function trafegoRota(o){TRF=null;if(!CFG.tt||!['carro','moto','onibus'].in
   }catch(e){}}
 function sobrepoe(r){if(!velhaRota||velhaRota.length<2)return 0;const c=r.geometry.coordinates;let n=0,t=0,acc=0;for(let i=1;i<c.length&&acc<1500;i++){acc+=dist(c[i-1][1],c[i-1][0],c[i][1],c[i][0]);t++;let mn=1e9;for(let k=0;k<velhaRota.length;k+=2){const d=dist(c[i][1],c[i][0],velhaRota[k][1],velhaRota[k][0]);if(d<mn)mn=d;if(mn<30)break}if(mn<30)n++}return t?n/t:0}
 function desenhaModo(){$('cModo').innerHTML=MODOS.map(m=>`<button class="chip${CFG.modo===m[0]?' on':''}" data-m="${m[0]}">${m[1]}</button>`).join('')}
-$('cModo').onclick=e=>{const m=e.target.dataset.m;if(!m||m===CFG.modo)return;CFG.modo=m;salvaCfg();desenhaModo();if(destino&&online())calcRota()};
+$('cModo').onclick=e=>{const m=e.target.dataset.m;if(!m||m===CFG.modo)return;CFG.modo=m;salvaCfg();desenhaModo();if(destino)calcRota()};
 function urlModo(o){const c=[[o.lon,o.lat]].concat(VG.paradas.map(p=>[p.lon,p.lat]),[[destino.lon,destino.lat]]).map(x=>x.join(',')).join(';'),q='?overview=full&geometries=geojson&steps=true&alternatives=true&continue_straight=true';
   if(CFG.modo==='pe')return ['https://routing.openstreetmap.de/routed-foot/route/v1/foot/'+c+q];
   if(CFG.modo==='bike')return ['https://routing.openstreetmap.de/routed-bike/route/v1/bike/'+c+q];
@@ -1217,11 +1351,12 @@ function desenhaAlt(){try{map.getSource('alt').setData({type:'FeatureCollection'
 $('cAlt').onclick=e=>{const b=e.target.closest('button');if(b)escolheRota(+b.dataset.i)};
 async function calcRota(){
   if(!destino)return;const d0=destino;
-  if(!online()){if(!rotaAuto)toast('Calcular rota precisa de internet.');return}
-  let o=meuPos;const oq=$('origem').value.trim();
+  if(!online()&&rotaAuto)return;
+  let o=meuPos;const oq=online()?$('origem').value.trim():'';
   if(oq){const r=await geocode(oq,1);if(r[0])o={lat:r[0].lat,lon:r[0].lon};else return toast('Não achei a partida digitada.')}
   if(!o){ligaGps();toast('Pegando sua posição...');$('cR').textContent='Pegando a sua posição pelo GPS...';for(let i=0;i<20&&!meuPos;i++)await new Promise(r=>setTimeout(r,500));o=meuPos}
   if(!o){$('cR').textContent='Sem GPS agora. Toque em "Partida e passos" e digite de onde vai sair.';toast('Sem GPS: digite a partida no campo Partida.',5000);return}
+  if(!online())return calcRotaOff(o,d0);
   try{
     let j=null;for(const u of urlModo(o)){try{j=await (await fetchT(u)).json();if(j.routes&&j.routes.length)break}catch(e){}j=null}
     if(!j)throw 0;if(destino!==d0||!destino)return;
@@ -1357,7 +1492,7 @@ function passoNav(){
   if(prox.t.startsWith('Você chegou')&&d<30){fala('Você chegou ao destino');encerraNav();return}
   const dr=distRota(meuPos.lon,meuPos.lat);let fora=dr>35;
   if(!fora&&dr>12&&head!=null&&(meuPos.v||0)>15&&ni<rotaCoords.length-1){const bs=rumo(rotaCoords[ni][1],rotaCoords[ni][0],rotaCoords[ni+1][1],rotaCoords[ni+1][0]);if(difAng(bs,head)>30)fora=true}
-  if(fora){if(++foraRota>=3&&online()&&Date.now()-(passoNav.rc||0)>12000){foraRota=0;passoNav.rc=Date.now();velhaRota=rotaCoords?rotaCoords.slice(ni):null;$('nbS').dataset.o=$('nbS').textContent;$('nbS').textContent='Recalculando rota...';calcRota().finally(()=>{velhaRota=null})}}else foraRota=0;
+  if(fora){if(++foraRota>=3&&Date.now()-(passoNav.rc||0)>12000){foraRota=0;passoNav.rc=Date.now();velhaRota=rotaCoords?rotaCoords.slice(ni):null;$('nbS').dataset.o=$('nbS').textContent;$('nbS').textContent='Recalculando rota...';calcRota().finally(()=>{velhaRota=null})}}else foraRota=0;
 }
 async function avisaEstac(dst){if(!online())return;const q=`[out:json][timeout:15];nwr["amenity"="parking"](around:500,${dst.lat},${dst.lon});out center tags 40;`;const j=await ovp(q,12000);if(!j)return;
   const l=(j.elements||[]).filter(x=>{const t=x.tags||{};return !/^(private|no|customers)$/.test(t.access||'')&&!/street_side|lane|on_street/.test(t.parking||'')}).map(x=>{const la=x.lat!=null?x.lat:x.center&&x.center.lat,lo=x.lon!=null?x.lon:x.center&&x.center.lon;return{n:(x.tags||{}).name||'Estacionamento',d:dist(dst.lat,dst.lon,la,lo)}}).filter(x=>!isNaN(x.d)).sort((a,b)=>a.d-b.d);
@@ -1594,7 +1729,7 @@ marcaTema();
 $('bBaixarF').onclick=()=>abreMenu('offline');
 $('bTema').onclick=()=>trocaTema(CFG.tema==='escuro'?'claro':'escuro');
 $('bNorte').onclick=()=>{if(!map)return;if(modoLoc===2){modoLoc=1;marcaLoc()}map.easeTo({bearing:0,pitch:0})};
-const rede=()=>{$('rede').style.display=online()?'none':'block';agendaDetalhe()};addEventListener('online',rede);addEventListener('offline',rede);rede();setInterval(()=>{if(!destino||rota||navegando||!online()||rotaAuto)return;rotaAuto=true;calcRota().finally(()=>{rotaAuto=false})},15000);setTimeout(()=>preparaBX(),20000);
+const rede=()=>{$('rede').style.display=online()?'none':'block';agendaDetalhe()};addEventListener('online',rede);addEventListener('offline',rede);rede();setInterval(()=>{if(!destino||!online()||rotaAuto||(rota&&!rota.off)||(navegando&&!(rota&&rota.off)))return;rotaAuto=true;calcRota().finally(()=>{rotaAuto=false})},15000);setTimeout(()=>preparaBX(),20000);
 document.addEventListener('click',e=>{if(!e.target.closest('#res')&&!e.target.closest('#busca'))$('res').style.display='none'});
 
 start();
