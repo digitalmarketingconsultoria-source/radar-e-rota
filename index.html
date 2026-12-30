@@ -813,7 +813,7 @@ async function clima(){
     const al=[];if(wc>=95)al.push('Tempestade');if(c.wind_gusts_10m>=60)al.push('Rajadas de vento fortes');if(c.precipitation>=7)al.push('Chuva forte');if(wc===45||wc===48)al.push('Neblina');
     const el=$('clima');el.classList.toggle('al',!!al.length);['bClima','bClima2'].forEach(id=>{$(id).innerHTML=ic+'<small>'+Math.round(c.temperature_2m)+'°</small>'});
     el.innerHTML='<h4>Tempo agora</h4>'+`${ic} ${Math.round(c.temperature_2m)}° · 💨 ${Math.round(c.wind_speed_10m)} km/h · 💧 ${c.relative_humidity_2m}%${pp!=null?' · chuva '+pp+'%':''}${al.length?'<br>⚠️ '+al.join(', '):''}`.replace(' · 💨','<br>💨');if(!clima.mostrou){clima.mostrou=1}
-    if(al.length&&clima.ult!==al.join()){clima.ult=al.join();toast('⚠️ Alerta de tempo: '+al.join(', '),6000);if(CFG.voz)fala('Atenção, '+al.join(' e '))}
+    if(al.length&&clima.ult!==al.join()){clima.ult=al.join();}
   }catch(e){}
 }
 function hudAtualiza(){if(!$('hudp').classList.contains('on'))return;const v=Math.round(meuPos&&meuPos.v||0);$('hSp').textContent=v;
@@ -998,7 +998,7 @@ async function endDe(lat,lon){try{const r=await fetchT('https://photon.komoot.io
 async function poeFix(i,lat,lon,end){FIX[i].lat=lat;FIX[i].lon=lon;FIX[i].end=end||'';salvaFix();toast(FIX[i].n+' salvo.');if(!end&&online()){const e=await endDe(lat,lon);if(e){FIX[i].end=e;salvaFix()}}}
 function vaiFix(i){const f=FIX[i];if(f.lat==null){abreMenu('ajustes');try{$('fixBox').scrollIntoView({block:'start'})}catch(e){};toast('Salve primeiro onde fica: '+f.n);return}
   if(!online())return toast('Sem internet: a rota precisa de sinal.');
-  autoNav=true;escolhe({nome:f.n,end:f.end||'Lugar fixo',lat:f.lat,lon:f.lon,ic:f.ic})}
+  autoNav=false;escolhe({nome:f.n,end:f.end||'Lugar fixo',lat:f.lat,lon:f.lon,ic:f.ic})}
 $('fix').onclick=e=>{const b=e.target.closest('[data-fx]');if(b)vaiFix(+b.dataset.fx)};
 $('fix').oncontextmenu=e=>{e.preventDefault();abreMenu('ajustes');try{$('fixBox').scrollIntoView({block:'start'})}catch(x){}};
 $('fixL').addEventListener('change',e=>{const i=e.target.dataset.fn;if(i==null)return;FIX[+i].n=e.target.value.trim()||FIX_PADRAO[+i].n;salvaFix()});
@@ -1041,7 +1041,7 @@ async function mostraHorario(d){
 }
 let FIXPEND=null;
 function escolhe(d){
-  if(navegando&&!autoNav){paraNav();try{speechSynthesis.cancel()}catch(e){}}destino=d;guardaRecente(d);try{$('cFix').textContent='⭐ Favorito'}catch(e){}if(FIXPEND!=null){const i=FIXPEND;FIXPEND=null;poeFix(i,d.lat,d.lon,d.end&&!/nome corrigido|Lugar fixo/.test(d.end)?d.nome+', '+d.end:d.nome)}desenhaFix();
+  if(navegando){paraNav();try{speechSynthesis.cancel()}catch(e){}}destino=d;guardaRecente(d);try{$('cFix').textContent='⭐ Favorito'}catch(e){}if(FIXPEND!=null){const i=FIXPEND;FIXPEND=null;poeFix(i,d.lat,d.lon,d.end&&!/nome corrigido|Lugar fixo/.test(d.end)?d.nome+', '+d.end:d.nome)}desenhaFix();
   if(mk)mk.remove();
   const el=document.createElement('div');el.style.cssText='width:22px;height:22px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#e5b83b;border:3px solid #fff;box-shadow:0 2px 8px #0008';
   mk=new maplibregl.Marker({element:el,anchor:'bottom'}).setLngLat([d.lon,d.lat]).addTo(map);
