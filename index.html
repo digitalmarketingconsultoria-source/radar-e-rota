@@ -8,7 +8,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>Radar &amp; Rota</title>
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="maplibre-gl.css">
 <style>
 :root{--bg:#0d1726;--pn:#14223a;--pn2:#1b2d4b;--ink:#eef2f8;--mut:#9fb0c8;--gold:#e5b83b;--gold2:#ffd25e;--red:#e0453a;--grn:#3fbf7f;--line:#2a3d5f}
 *{box-sizing:border-box;min-width:0}
@@ -360,7 +360,7 @@ body.nav .maplibregl-ctrl-bottom-left,body.nav .maplibregl-ctrl-bottom-right{dis
 <div id="toast"></div>
 <div id="cfRad"><h4 id="cfT">Confirme o local do radar</h4><div class="mut">Arraste o alfinete vermelho até onde está o radar e toque em Confirmar.</div><div class="chips" id="cfLim"></div><div class="row"><button class="g" id="cfOk">Confirmar</button><button id="cfNo">Cancelar</button></div></div><div id="fxBig"><div class="ls" id="fxBigL"></div><b id="fxBigD"></b><small id="fxBigT"></small></div><div id="fxp"><div class="box"><h3>Faixas neste ponto</h3><div class="mut" id="fxInfo"></div><div class="mut" style="margin-top:8px">Quantas faixas?</div><div class="chips" id="fxN"></div><div class="mut">Em cada faixa: a seta muda a direção e o botão de baixo marca se é para seguir nela (dourado = seguir).</div><div id="fxL"></div><input id="fxNome" placeholder="Nome (ex.: Contorno, sentido Curitiba)" style="width:100%"><div class="row"><button class="g" id="fxOk">Salvar faixas</button><button id="fxNo">Cancelar</button></div></div></div><div id="modal"><div class="box"><h3 id="mT"></h3><div id="mB" class="mut"></div><div class="row"><button class="g" id="mOk">OK</button><button id="mNo">Cancelar</button></div></div></div>
 
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="maplibre-gl.js"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
@@ -398,15 +398,16 @@ const rumo=(a,b,c,d)=>{const y=Math.sin(rad(d-b))*Math.cos(rad(c));const x=Math.
 const difAng=(a,b)=>{const d=Math.abs(a-b)%360;return d>180?360-d:d};
 const fmtD=m=>m<1000?Math.round(m/10)*10+' m':(m/1000).toFixed(m<10000?1:0).replace('.',',')+' km';
 const fmtT=s=>{const m=Math.round(s/60);return m<60?m+' min':Math.floor(m/60)+' h '+(m%60)+' min'};
-const online=()=>navigator.onLine!==false;
+let REDE=true,redeT=null;const semRede=()=>{REDE=false;clearTimeout(redeT);redeT=setTimeout(()=>{REDE=true},45000)};addEventListener('online',()=>{REDE=true});const online=()=>navigator.onLine!==false&&REDE;
 async function fetchT(url,opt,ms){const c=new AbortController();const h=setTimeout(()=>c.abort(),ms||20000);try{return await fetch(url,Object.assign({signal:c.signal},opt||{}))}finally{clearTimeout(h)}}
 
 /* ---------- protocolos com cache offline ---------- */
 let TILEURL=null;
 async function tileUrl(){
   if(TILEURL)return TILEURL;
-  if(online()){try{const j=await (await fetchT(OFM+'/planet',null,10000)).json();TILEURL=j.tiles[0];put('meta','tileurl',TILEURL);return TILEURL}catch(e){}}
-  TILEURL=await get('meta','tileurl');return TILEURL;
+  const gu=await get('meta','tileurl');
+  if(online()){try{const j=await (await fetchT(OFM+'/planet',null,gu?3500:10000)).json();TILEURL=j.tiles[0];put('meta','tileurl',TILEURL);return TILEURL}catch(e){semRede()}}
+  TILEURL=gu;return TILEURL;
 }
 let autoCache=true;
 maplibregl.addProtocol('ofm',async(p)=>{
@@ -430,8 +431,9 @@ const wrap=u=>typeof u==='string'&&u.startsWith('https://')?'cachehttp://'+u.sli
 async function carregaEstilo(){
   const url=OFM+'/styles/'+(CFG.tema==='escuro'?'dark':'liberty');
   let txt=null;
-  if(online()){try{const r=await fetchT(url,null,12000);if(r.ok){txt=await r.text();put('http',url,new TextEncoder().encode(txt).buffer)}}catch(e){}}
-  if(!txt){const b=await get('http',url);if(b)txt=new TextDecoder().decode(b)}
+  const guardado=await get('http',url);
+  if(online()){try{const r=await fetchT(url,null,guardado?3500:12000);if(r.ok){txt=await r.text();put('http',url,new TextEncoder().encode(txt).buffer)}}catch(e){semRede()}}
+  if(!txt&&guardado)txt=new TextDecoder().decode(guardado);
   if(!txt)return null;
   const s=JSON.parse(txt);
   for(const [id,src] of Object.entries(s.sources)){
