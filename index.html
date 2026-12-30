@@ -951,9 +951,114 @@ async function buscaCat(cat,perto){
   out.forEach(x=>{if(x.oh){const st=abertoAgora(x.oh);if(st)x.end=(st.open?'🟢 ':'🔴 ')+st.txt+(x.end?' · '+x.end:'')}});
   out.sort((a,b)=>a.km-b.km);listaRes(out.slice(0,15),'',cat[1]+(perto?' perto do destino':meuPos?' perto de você':' perto do mapa')+(v==='parking'&&CAR.tipo?' · seu veículo: '+CAR.tipo+(CAR.placa?' '+CAR.placa:''):''))}
 let buscaSeq=0;
+/* ---------- busca sem internet (no mapa baixado) ---------- */
+const BX={idx:null,fazendo:null};
+const BX_CAM={place:1,transportation_name:1,poi:1,aerodrome_label:1};
+function lerMVT(buf,quero){
+  const b=new Uint8Array(buf),td=new TextDecoder();let p=0;const out=[];
+  const vi=()=>{let r=0,m=1,c;do{c=b[p++];r+=(c&127)*m;m*=128}while(c&128&&p<b.length);return r};
+  const pula=t=>{if(t===0)vi();else if(t===1)p+=8;else if(t===2){const l=vi();p+=l}else if(t===5)p+=4;else p=b.length};
+  const zz=x=>(x>>>1)^-(x&1);
+  while(p<b.length){const k=vi(),f=k>>3,t=k&7;if(f===3&&t===2){const l=vi(),fim=p+l;try{camada(fim)}catch(e){}p=fim}else pula(t)}
+  return out;
+  function camada(fim){
+    let nome='',ext=4096;const keys=[],vals=[],fs=[];
+    while(p<fim){const k=vi(),f=k>>3,t=k&7;
+      if(f===1&&t===2){const l=vi();nome=td.decode(b.subarray(p,p+l));p+=l;if(!quero[nome]){p=fim;return}}
+      else if(f===2&&t===2){const l=vi();fs.push([p,p+l]);p+=l}
+      else if(f===3&&t===2){const l=vi();keys.push(td.decode(b.subarray(p,p+l)));p+=l}
+      else if(f===4&&t===2){const l=vi(),fe=p+l;let v=null;while(p<fe){const k2=vi(),f2=k2>>3,t2=k2&7;
+          if(f2===1&&t2===2){const l2=vi();v=td.decode(b.subarray(p,p+l2));p+=l2}
+          else if(f2===2&&t2===5){v=new DataView(b.buffer,b.byteOffset+p,4).getFloat32(0,true);p+=4}
+          else if(f2===3&&t2===1){v=new DataView(b.buffer,b.byteOffset+p,8).getFloat64(0,true);p+=8}
+          else if((f2===4||f2===5)&&t2===0)v=vi();
+          else if(f2===6&&t2===0)v=zz(vi());
+          else if(f2===7&&t2===0)v=!!vi();
+          else pula(t2)}
+        vals.push(v);p=fe}
+      else if(f===5&&t===0)ext=vi();
+      else pula(t)}
+    if(!quero[nome])return;
+    for(const [s,e] of fs){p=s;const pr={};let pts=null,tipo=0;
+      while(p<e){const k=vi(),f=k>>3,t=k&7;
+        if(f===2&&t===2){const l=vi(),te=p+l;while(p<te){const ki=vi(),vi2=vi();pr[keys[ki]]=vals[vi2]}}
+        else if(f===3&&t===0)tipo=vi();
+        else if(f===4&&t===2){const l=vi(),ge=p+l;if(!(pr.name||pr['name:pt']||pr.ref)){p=ge;continue}let cx=0,cy=0;pts=[];while(p<ge){const ci=vi(),cmd=ci&7,n=ci>>3;if(cmd===1||cmd===2){for(let i=0;i<n&&p<ge;i++){cx+=zz(vi());cy+=zz(vi());if(pts.length<2000)pts.push(cx,cy)}}}}
+        else pula(t)}
+      if(!pts||!pts.length)continue;const m=2*Math.floor(pts.length/4),x=pts[m]/ext,y=pts[m+1]/ext;
+      if(x<0||x>1||y<0||y>1)continue;
+      out.push({c:nome,pr,x,y,tipo})}
+  }
+}
+const BX_IC={fuel:'⛽',place_of_worship:'⛪',hospital:'🏥',pharmacy:'💊',grocery:'🛒',supermarket:'🛒',shop:'🛒',restaurant:'🍽️',fast_food:'🍔',cafe:'☕',bakery:'☕',school:'🏫',college:'🏫',university:'🏫',parking:'🅿️',bank:'🏦',lodging:'🏨',hotel:'🏨',attraction:'📸',park:'🌳',police:'🚓',town_hall:'🏛️',bus:'🚌',railway:'🚆',aerodrome:'✈️'};
+const BX_PLACE={city:'Cidade',town:'Cidade',village:'Vila',hamlet:'Localidade',suburb:'Bairro',neighbourhood:'Bairro',quarter:'Bairro',isolated_dwelling:'Localidade',locality:'Localidade'};
+async function getMuitos(ks){if(!DB)return [];return new Promise(ok=>{const out=new Array(ks.length);try{const t=DB.transaction('tiles','readonly'),st=t.objectStore('tiles');ks.forEach((k,i)=>{const r=st.get(k);r.onsuccess=()=>{out[i]=r.result}});t.oncomplete=()=>ok(out);t.onerror=()=>ok(out)}catch(e){ok(out)}})}
+async function bxDescomp(ab){const u=new Uint8Array(ab);if(u[0]===0x1f&&u[1]===0x8b&&window.DecompressionStream){try{return await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}catch(e){}}return ab}
+async function preparaBX(forca,prog){
+  if(BX.fazendo)return BX.fazendo;
+  BX.fazendo=(async()=>{try{
+    const areas=(await all('areas'))||[];const sig=areas.map(a=>a.id).sort().join(',');
+    const velho=await get('meta','bx');
+    if(velho&&velho.sig===sig&&velho.d&&!forca){BX.idx=velho.d;return}
+    const ks=(await keys('tiles'))||[];const zA=new Set(areas.map(a=>a.z||ZMAX));zA.add(14);
+    const lst=ks.filter(k=>zA.has(+String(k).split('/')[0]));
+    const vist=new Map(),ents=[],cids=[];
+    for(let i=0;i<lst.length;i+=40){
+      const parte=lst.slice(i,i+40),bufs=await getMuitos(parte);
+      for(let j=0;j<parte.length;j++){const ab=bufs[j];if(!ab||!ab.byteLength)continue;
+        const [z,tx,ty]=parte[j].split('/').map(Number),N=2**z;let fs;try{fs=lerMVT(await bxDescomp(ab),BX_CAM)}catch(e){continue}
+        for(const f of fs){const pr=f.pr,nome=pr['name:pt']||pr.name||pr['name:latin']||pr.name_int;const ref=f.c==='transportation_name'?pr.ref:null;if(!nome&&!ref)continue;
+          const lon=(tx+f.x)/N*360-180,lat=Math.atan(Math.sinh(Math.PI*(1-2*(ty+f.y)/N)))*180/Math.PI;
+          let ic='📍',tp='Lugar',cl=pr.class||'';
+          if(f.c==='place'){tp=BX_PLACE[cl]||'Lugar';ic=(cl==='city'||cl==='town')?'🏙️':'🏘️'}
+          else if(f.c==='transportation_name'){tp=/motorway|trunk/.test(cl)?'Rodovia':'Rua';ic='🛣️'}
+          else if(f.c==='aerodrome_label'){tp='Aeroporto';ic='✈️'}
+          else{ic=BX_IC[cl]||BX_IC[pr.subclass]||'📍';tp='Lugar'}
+          const nm=nome||ref,nn=norm(nm)+(ref&&nome?' '+norm(ref):''),g=f.c==='transportation_name'?50:200;
+          const kk=nn+'|'+Math.round(lat*g)+'|'+Math.round(lon*g);if(vist.has(kk))continue;vist.set(kk,1);
+          const e=[nm,nn,+lat.toFixed(5),+lon.toFixed(5),ic,tp,''];ents.push(e);
+          if(f.c==='place'&&(cl==='city'||cl==='town'))cids.push(e)}}
+      if(prog)prog(Math.round(Math.min(lst.length,i+40)/Math.max(1,lst.length)*100));
+      await new Promise(r=>setTimeout(r,0))}
+    const G=new Map(),ck=(a,b)=>Math.floor(a*4)+','+Math.floor(b*4);cids.forEach(c=>{const k=ck(c[2],c[3]);if(!G.has(k))G.set(k,[]);G.get(k).push(c)});
+    for(const e of ents){if(e[5]==='Cidade')continue;let best=null,bd=3e4;const a=Math.floor(e[2]*4),b=Math.floor(e[3]*4);
+      for(let da=-1;da<=1;da++)for(let db=-1;db<=1;db++){const l=G.get((a+da)+','+(b+db));if(!l)continue;for(const c of l){const d=dist(e[2],e[3],c[2],c[3]);if(d<bd){bd=d;best=c}}}
+      if(best){e[6]=best[0];e[1]+=' '+norm(best[0])}}
+    BX.idx=ents;await put('meta','bx',{sig,d:ents,em:Date.now()});
+  }catch(e){}finally{BX.fazendo=null}})();
+  return BX.fazendo;
+}
+const BX_PARE=new Set(['rua','r','av','avenida','de','da','do','das','dos','e','estrada','rodovia','travessa','alameda','praca','a','o','em','no','na']);
+async function buscaOffline(q,auto){
+  const el=$('res'),seq=++buscaSeq;
+  if(!BX.idx){const s=await get('meta','bx');if(s&&s.d)BX.idx=s.d}
+  if(!BX.idx||!BX.idx.length){if(auto===true)return;el.innerHTML='<span class="cab">Preparando a busca sem internet...</span>';el.style.display='block';
+    await preparaBX(true,pc=>{if(seq===buscaSeq)el.innerHTML='<span class="cab">Preparando a busca sem internet... '+pc+'%</span>'});
+    if(seq!==buscaSeq)return;
+    if(!BX.idx||!BX.idx.length){el.innerHTML='<span class="cab">Sem sinal e sem mapa baixado para buscar. Baixe a sua região em Menu &gt; Mapas offline quando tiver internet.</span>';return}}
+  const nq=norm(q),ws=nq.split(/[^a-z0-9]+/).filter(Boolean),num=ws.some(w=>/^\d+$/.test(w)),pal=ws.filter(w=>!/^\d+$/.test(w)),fortes=pal.filter(w=>!BX_PARE.has(w)),tk=fortes.length?fortes:pal;
+  if(!tk.length)return;
+  const c=map?map.getCenter():null,rf=meuPos?{lat:meuPos.lat,lon:meuPos.lon}:c?{lat:c.lat,lon:c.lng}:{lat:-25.43,lon:-49.27};
+  const frase=tk.join(' '),achou=[];
+  for(const e of BX.idx){const t=e[1];let ok=true;for(const w of tk)if(!t.includes(w)){ok=false;break}if(!ok)continue;
+    const nn=norm(e[0]),d=dist(rf.lat,rf.lon,e[2],e[3]);let sc=d/1000;
+    if(nn.replace(/^(rua|avenida|av|estrada|rodovia|travessa|alameda|praca) (de |da |do |das |dos )?/,'')===frase||nn===frase)sc-=60;else if(nn.includes(frase))sc-=25;
+    if(e[5]==='Cidade')sc-=15;achou.push([sc,d,e])}
+  achou.sort((a,b)=>a[0]-b[0]);
+  const vis=new Set(),r=[];
+  for(const [sc,d,e] of achou){const k=norm(e[0])+'|'+(e[6]||Math.round(e[2]*20)+','+Math.round(e[3]*20));if(vis.has(k))continue;vis.add(k);
+    r.push({nome:e[0],end:[e[5],e[6]].filter(Boolean).join(' · ')+(num&&e[5]==='Rua'?' · número aproximado':''),lat:e[2],lon:e[3],ic:e[4],km:d,off:1});if(r.length>=10)break}
+  const rec=recentes().filter(x=>norm(x.nome+' '+(x.end||'')).includes(nq)).slice(0,3).map(x=>Object.assign({rec:1},x));
+  const fx=FIX.filter(f=>f.lat!=null&&norm(f.n+' '+(f.end||'')).includes(nq)).map(f=>({nome:f.n,end:f.end||'Lugar fixo',lat:f.lat,lon:f.lon,ic:f.ic||'⭐'}));
+  const rr=fx.concat(rec,r);
+  if(seq!==buscaSeq)return;
+  if(!rr.length){if(auto===true)return;el.innerHTML='<span class="cab">Sem sinal: não achei no mapa baixado. Tente só o nome da rua, do bairro ou da cidade.</span>';el.style.display='block';return}
+  listaRes(rr,q,'Sem sinal · buscando no mapa baixado');
+}
+let rotaAuto=false;window.__bx={preparaBX,buscaOffline,BX};
 async function busca(q,auto){
   if(!q||q.length<2)return;
-  if(!online()){if(!auto)toast('A busca precisa de internet.');return}
+  if(!online())return buscaOffline(q,auto);
   const seq=++buscaSeq;const el=$('res');
   if(!auto){el.innerHTML='<span class="cab">Buscando...</span>';el.style.display='block'}
   if(auto===true){clearTimeout(busca.nt);busca.nt=setTimeout(()=>{if($('q').value.trim()===q)busca(q,'tarde')},900)}
@@ -999,7 +1104,7 @@ function desenhaFix(){
 async function endDe(lat,lon){try{const r=await fetchT('https://photon.komoot.io/reverse?lat='+lat+'&lon='+lon+'&lang=default',null,6000);if(r.ok){const p=((await r.json()).features||[{}])[0].properties||{};return corrNome([[p.street,p.housenumber].filter(Boolean).join(', '),p.district||p.locality,p.city].filter(Boolean).join(', '))}}catch(e){}return ''}
 async function poeFix(i,lat,lon,end){FIX[i].lat=lat;FIX[i].lon=lon;FIX[i].end=end||'';salvaFix();toast(FIX[i].n+' salvo.');if(!end&&online()){const e=await endDe(lat,lon);if(e){FIX[i].end=e;salvaFix()}}}
 function vaiFix(i){const f=FIX[i];if(f.lat==null){abreMenu('ajustes');try{$('fixBox').scrollIntoView({block:'start'})}catch(e){};toast('Salve primeiro onde fica: '+f.n);return}
-  if(!online())return toast('Sem internet: a rota precisa de sinal.');
+  if(!online())toast('Sem sinal: a rota é calculada quando o sinal voltar.');
   autoNav=false;escolhe({nome:f.n,end:f.end||'Lugar fixo',lat:f.lat,lon:f.lon,ic:f.ic})}
 $('fix').onclick=e=>{const b=e.target.closest('[data-fx]');if(b)vaiFix(+b.dataset.fx)};
 $('fix').oncontextmenu=e=>{e.preventDefault();abreMenu('ajustes');try{$('fixBox').scrollIntoView({block:'start'})}catch(x){}};
@@ -1050,7 +1155,7 @@ function escolhe(d){
   map.flyTo({center:[d.lon,d.lat],zoom:16,padding:{top:0,bottom:180,left:0,right:0}});
   $('destino').innerHTML=`<b>${esc(d.nome)}</b><br>${esc(d.end)}<div class="row"><button class="g" id="bIr">Ir para lá</button></div>`;
   $('bIr').onclick=calcRota;
-  $('cN').textContent=d.nome;$('cE').textContent=d.end;$('cIr').disabled=true;$('cR').textContent=online()?'Calculando a rota...':'Sem internet: a rota precisa de sinal.';
+  $('cN').textContent=d.nome;$('cE').textContent=d.end;$('cIr').disabled=true;$('cR').textContent=online()?'Calculando a rota...':'Sem sinal agora. A rota é calculada sozinha quando o sinal voltar.';
   $('card').style.display='block';document.body.classList.add('card');fechaMenu();
   if(online())calcRota();
   mostraHorario(d);
@@ -1112,7 +1217,7 @@ function desenhaAlt(){try{map.getSource('alt').setData({type:'FeatureCollection'
 $('cAlt').onclick=e=>{const b=e.target.closest('button');if(b)escolheRota(+b.dataset.i)};
 async function calcRota(){
   if(!destino)return;const d0=destino;
-  if(!online())return toast('Calcular rota precisa de internet.');
+  if(!online()){if(!rotaAuto)toast('Calcular rota precisa de internet.');return}
   let o=meuPos;const oq=$('origem').value.trim();
   if(oq){const r=await geocode(oq,1);if(r[0])o={lat:r[0].lat,lon:r[0].lon};else return toast('Não achei a partida digitada.')}
   if(!o){ligaGps();toast('Pegando sua posição...');$('cR').textContent='Pegando a sua posição pelo GPS...';for(let i=0;i<20&&!meuPos;i++)await new Promise(r=>setTimeout(r,500));o=meuPos}
@@ -1121,7 +1226,7 @@ async function calcRota(){
     let j=null;for(const u of urlModo(o)){try{j=await (await fetchT(u)).json();if(j.routes&&j.routes.length)break}catch(e){}j=null}
     if(!j)throw 0;if(destino!==d0||!destino)return;
     rotas=j.routes.slice(0,3);rotas.forEach(r=>{r.duration*=FATOR[CFG.modo]||1});rotas.sort((a,b)=>a.duration-b.duration);setTimeout(()=>{trafegoRota();pedagiosRota()},50);if(velhaRota&&rotas.length>1){const t0=rotas[0].duration;rotas.forEach(r=>{r._s=r.duration*(1+0.6*sobrepoe(r))+(r.duration>t0*1.3?1e6:0)});rotas.sort((a,b)=>a._s-b._s)}rotaSel=0;aplicaRota(rotas[0],true);desenhaAlt();
-  }catch(e){$('cR').textContent='Não consegui calcular a rota agora. Tente de novo em instantes.';toast('Não consegui calcular a rota agora.')}
+  }catch(e){semRede();$('cR').textContent=rotaAuto?'Sem sinal agora. A rota é calculada sozinha quando o sinal voltar.':'Não consegui calcular a rota agora. Tente de novo em instantes.';if(!rotaAuto)toast('Não consegui calcular a rota agora.')}
 }
 function aplicaRota(r,ajusta){
   try{
@@ -1332,7 +1437,7 @@ $('bBaixar').onclick=async()=>{
     $('progT').textContent='Mapa baixado. Buscando radares da área...';
     let nr='?';try{nr=await baixaRadares(b)}catch(e){toast('O mapa baixou, mas o servidor de radares não respondeu. Em Áreas baixadas, toque em Radares para tentar de novo.',7000)}
     const id='a'+Date.now();
-    await put('areas',id,{id,nome,b,z:zm,tiles:lista.length,data:new Date().toLocaleDateString('pt-BR'),radares:nr,falhas});
+    await put('areas',id,{id,nome,b,z:zm,tiles:lista.length,data:new Date().toLocaleDateString('pt-BR'),radares:nr,falhas});preparaBX(true);
     $('progT').textContent='Pronto: '+nome+' ('+lista.length+' blocos'+(falhas?', '+falhas+' falharam: baixe de novo depois':'')+', '+nr+' radares).';
     toast('Área baixada: '+nome);
   }
@@ -1489,7 +1594,7 @@ marcaTema();
 $('bBaixarF').onclick=()=>abreMenu('offline');
 $('bTema').onclick=()=>trocaTema(CFG.tema==='escuro'?'claro':'escuro');
 $('bNorte').onclick=()=>{if(!map)return;if(modoLoc===2){modoLoc=1;marcaLoc()}map.easeTo({bearing:0,pitch:0})};
-const rede=()=>{$('rede').style.display=online()?'none':'block';agendaDetalhe()};addEventListener('online',rede);addEventListener('offline',rede);rede();
+const rede=()=>{$('rede').style.display=online()?'none':'block';agendaDetalhe()};addEventListener('online',rede);addEventListener('offline',rede);rede();setInterval(()=>{if(!destino||rota||navegando||!online()||rotaAuto)return;rotaAuto=true;calcRota().finally(()=>{rotaAuto=false})},15000);setTimeout(()=>preparaBX(),20000);
 document.addEventListener('click',e=>{if(!e.target.closest('#res')&&!e.target.closest('#busca'))$('res').style.display='none'});
 
 start();
