@@ -1462,19 +1462,23 @@ function pipDesenha(){if(!pipC)return;const g=pipC.getContext('2d'),W=pipC.width
   if(radar){const lim=($('rpL').textContent||'').trim(),d=($('rpD').textContent||'').trim();
     g.fillStyle=acima?'#ffffff':'#e5b83b';g.fillRect(W-178,10,168,52);g.fillStyle=acima?'#b71c1c':'#13203a';g.font='bold 28px sans-serif';g.textAlign='center';g.fillText('📷 '+(lim?lim+' ':'')+d,W-94,46);g.textAlign='left'}
 }
+function pipPrep(){if(pipV)return;pipC=document.createElement('canvas');pipC.width=480;pipC.height=270;pipDesenha();
+  pipV=document.createElement('video');pipV.muted=true;pipV.playsInline=true;pipV.autoplay=true;pipV.setAttribute('playsinline','');pipV.setAttribute('muted','');pipV.style.cssText='position:fixed;left:0;bottom:0;width:4px;height:4px;opacity:0.01;pointer-events:none;z-index:-1';document.body.appendChild(pipV);
+  pipV.srcObject=pipC.captureStream(4);pipV.play().catch(()=>{});
+  pipV.addEventListener('leavepictureinpicture',()=>{clearInterval(pipT);pipT=setInterval(pipDesenha,3000)});
+  pipV.addEventListener('enterpictureinpicture',()=>{clearInterval(pipT);pipT=setInterval(pipDesenha,500)});
+  clearInterval(pipT);pipT=setInterval(pipDesenha,3000)}
 async function pipLiga(){
   if(!document.pictureInPictureEnabled)return toast('Este navegador não abre janela pequena. Use a versão instalável no Chrome.',6000);
   if(document.pictureInPictureElement){try{await document.exitPictureInPicture()}catch(e){}return}
-  try{
-    if(!pipC){pipC=document.createElement('canvas');pipC.width=480;pipC.height=270}
-    pipDesenha();
-    if(!pipV){pipV=document.createElement('video');pipV.muted=true;pipV.playsInline=true;pipV.setAttribute('playsinline','');pipV.style.cssText='position:fixed;left:0;bottom:0;width:2px;height:2px;opacity:0;pointer-events:none';document.body.appendChild(pipV);pipV.srcObject=pipC.captureStream(4);
-      pipV.addEventListener('leavepictureinpicture',()=>{clearInterval(pipT);pipT=null});
-      pipV.addEventListener('enterpictureinpicture',()=>{clearInterval(pipT);pipT=setInterval(pipDesenha,500)})}
-    const pr=pipV.play();const pp=pipV.requestPictureInPicture();await Promise.all([pr,pp]);
-    toast('Janela pequena ligada. Pode sair do app que ela fica por cima.',4000);
-  }catch(e){toast('Não consegui abrir a janela pequena aqui. Na versão instalável no Chrome costuma funcionar.',6000)}
+  try{pipPrep();pipDesenha();
+    if(pipV.readyState<1)await new Promise(r=>{pipV.addEventListener('loadedmetadata',r,{once:true});setTimeout(r,1500)});
+    try{await pipV.play()}catch(e){}
+    await pipV.requestPictureInPicture();
+    toast('Janela pequena ligada. Pode ir para a tela inicial que ela fica aberta.',4000);
+  }catch(e){toast('Não consegui abrir a janela pequena aqui ('+(e&&e.name||'erro')+'). Na versão instalável no Chrome costuma funcionar.',7000)}
 }
+setTimeout(()=>{try{pipPrep()}catch(e){}},2500);
 try{navigator.mediaSession&&navigator.mediaSession.setActionHandler('enterpictureinpicture',()=>{if(navegando)pipLiga()})}catch(e){}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&navegando&&CFG.pipAuto!==false&&pipV&&!document.pictureInPictureElement){try{pipV.play();pipV.requestPictureInPicture().catch(()=>{})}catch(e){}}});
 $('bPip').onclick=$('bPip2').onclick=pipLiga;

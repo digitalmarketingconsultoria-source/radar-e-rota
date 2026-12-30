@@ -1,4 +1,4 @@
-const C='mapa-radares-v61';
+const C='mapa-radares-v62';
 const APP=['./','index.html','manifest.webmanifest','icon-192.png','icon-512.png'];
 const LIB=['https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js','https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(APP).then(()=>Promise.all(LIB.map(u=>fetch(u,{mode:'cors'}).then(r=>r.ok&&c.put(u,r)).catch(()=>{}))))).then(()=>self.skipWaiting()))});
