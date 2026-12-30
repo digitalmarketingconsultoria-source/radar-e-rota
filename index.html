@@ -506,6 +506,7 @@ async function start(){
   const estilo=await carregaEstilo();
   if(!estilo){$('map').innerHTML='<div style="padding:90px 20px;text-align:center">Sem internet e sem mapa baixado ainda.<br>Abra uma vez com internet e baixe a sua região em Menu &gt; Mapas offline.</div>';return}
   map=new maplibregl.Map({container:'map',style:estilo,center:ini.c,zoom:ini.z,attributionControl:{compact:true},maxPitch:60,maxZoom:20.5});
+  (()=>{let toque=0;const fixa=()=>{const a=document.querySelector('#map .maplibregl-ctrl-attrib');if(!a)return setTimeout(fixa,300);a.addEventListener('click',()=>{toque=Date.now()},true);const fecha=()=>{if(Date.now()-toque>1500&&a.classList.contains('maplibregl-compact-show'))a.classList.remove('maplibregl-compact-show')};new MutationObserver(fecha).observe(a,{attributes:true,attributeFilter:['class']});fecha()};fixa()})();
   map.touchZoomRotate.enable();map.doubleClickZoom.enable();map.touchPitch&&map.touchPitch.enable();
   map.getCanvas().style.touchAction='none';
   const gIni=()=>{gesto=true;clearTimeout(gT)},gFim=()=>{clearTimeout(gT);gT=setTimeout(()=>gesto=false,1500)};
