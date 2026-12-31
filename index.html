@@ -312,6 +312,11 @@ body.nav .maplibregl-ctrl-bottom-left,body.nav .maplibregl-ctrl-bottom-right{dis
         <div id="contaCod" style="display:none;font-size:36px;font-weight:900;letter-spacing:8px;color:var(--gold);text-align:center;margin:10px 0"></div>
         <div id="contaLigar"><div class="row"><input id="contaIn" inputmode="numeric" maxlength="6" placeholder="Código de 6 números"></div><div class="row"><button class="g" id="bLigar">Ligar este aparelho</button></div></div>
       </div>
+      <div class="box" id="notBox"><h3>Notificações no celular</h3>
+        <div class="mut" id="notSt"></div>
+        <div class="chips"><button class="chip" id="notRad">Avisar quando os radares mudarem</button></div>
+        <div class="row"><button id="notTeste">Testar aviso</button></div>
+      </div>
       <div class="box"><h3>Alerta de radar</h3>
         <div class="mut">Avisar a partir de</div>
         <div class="chips" id="fDist"></div>
@@ -719,7 +724,7 @@ async function atualizaBase(forca){if(!online())return false;if(!forca&&Date.now
     if(j.osm.length){const novos=new Set(j.osm.map(x=>x[0]));for(const x of RAD)if(x.src==='osm'&&dentro(x)&&!novos.has(x.id))await del('radars',x.id);
       for(const x of j.osm)await put('radars',x[0],{id:x[0],lat:x[1],lon:x[2],lim:x[3]||'',dir:x[4]||'',src:'osm'})}
     if(j.oficial.length){RAD_OF=j.oficial.map(x=>({id:'c'+String(x[0]).replace(/\W+/g,''),lat:x[1],lon:x[2],lim:x[3]||'',dir:'',src:'pref',nome:x[4]||''}));try{localStorage.mrOf=JSON.stringify(RAD_OF)}catch(e){}}
-    localStorage.mrBaseT=Date.now();localStorage.mrBaseD=j.atualizado||'';RAD=await all('radars');desenhaRad();infoBase();return true}catch(e){return false}}
+    const antD=localStorage.mrBaseD;localStorage.mrBaseT=Date.now();localStorage.mrBaseD=j.atualizado||'';if(antD&&j.atualizado&&antD!==j.atualizado&&j.mud&&(j.mud.novos||j.mud.sairam))toast('Radares atualizados: '+j.mud.novos+' novos e '+j.mud.sairam+' que saíram em Curitiba e região.',6000);if(notOk()&&j.atualizado)notMeta({at:j.atualizado});RAD=await all('radars');desenhaRad();infoBase();return true}catch(e){return false}}
 async function atualizaAreas(){const a=(await all('areas'))||[];for(const x of a){if(!online()||navegando)return;const k='mrRadT_'+x.id;if(Date.now()-(+localStorage[k]||0)<SEMANA)continue;
   try{const nr=await baixaRadares(x.b);x.radares=nr;await put('areas',x.id,x);localStorage[k]=Date.now()}catch(e){return}await new Promise(r=>setTimeout(r,20000))}}
 function contaTela(){const lig=GS()?localStorage.mrContaGS==='1':!!localStorage.mrK;
@@ -732,6 +737,21 @@ $('bLigar').onclick=async()=>{const c=$('contaIn').value.replace(/\D/g,'');if(c.
     if(x&&x.ok&&x.k){localStorage.mrK=x.k;localStorage.mrContaIni='';toast('Conta ligada neste aparelho! Abrindo de novo...',3000);setTimeout(()=>location.reload(),1800)}
     else toast(x&&x.erro==='tentativas'?'Muitas tentativas. Gere um código novo no celular.':'Código errado ou vencido. Gere um novo no celular.',5000)}catch(e){toast('Não consegui falar com a conta agora. Tente de novo.')}};
 contaTela();
+/* ---------- Notificações no celular (versão instalável) ---------- */
+function notOk(){return !GS()&&'Notification' in window&&'serviceWorker' in navigator&&'caches' in window}
+async function notMeta(o){try{const c=await caches.open('mapa-radares-meta');const r=await c.match('aviso');const m=r?await r.json():{};if(o){Object.assign(m,o);await c.put('aviso',new Response(JSON.stringify(m),{headers:{'Content-Type':'application/json'}}))}return m}catch(e){return {}}}
+async function notTela(){if(!notOk()){$('notSt').textContent='As notificações funcionam na versão instalável do app (o ícone na tela do celular).';$('notRad').style.display='none';$('notTeste').style.display='none';return}
+  const m=await notMeta(),on=!!m.on&&Notification.permission==='granted';$('notRad').classList.toggle('on',on);let ps=false;try{const r=await navigator.serviceWorker.ready;ps=!!r.periodicSync}catch(e){}
+  $('notSt').textContent=Notification.permission==='denied'?'As notificações estão bloqueadas para este app. Libere em Configurações do Chrome › Configurações do site › Notificações.':on?(ps?'Ligado. Toda segunda a lista de radares é atualizada, e o Chrome confere sozinho, de tempos em tempos, mesmo com o app fechado. Se algum radar mudar, chega um aviso dizendo quantos entraram e saíram.':'Ligado. Neste aparelho o aviso aparece quando você abre o app.'):'Desligado. Toque no botão abaixo para receber um aviso quando os radares de Curitiba e região mudarem.'}
+$('notRad').onclick=async()=>{if(!notOk())return;const m=await notMeta();
+  if(m.on&&Notification.permission==='granted'){await notMeta({on:false});try{const r=await navigator.serviceWorker.ready;if(r.periodicSync)await r.periodicSync.unregister('radares')}catch(e){}toast('Aviso de radares desligado.');return notTela()}
+  const p=await Notification.requestPermission();if(p!=='granted'){toast('O Chrome não deu permissão para notificações.',5000);return notTela()}
+  await notMeta({on:true,at:m.at||localStorage.mrBaseD||''});
+  try{const r=await navigator.serviceWorker.ready;if(r.periodicSync){let ok=true;try{const st=await navigator.permissions.query({name:'periodic-background-sync'});ok=st.state==='granted'}catch(e){}if(ok)await r.periodicSync.register('radares',{minInterval:12*3600*1000})}}catch(e){}
+  toast('Aviso de radares ligado.');notTela()};
+$('notTeste').onclick=async()=>{if(!notOk())return;if(Notification.permission!=='granted'){const p=await Notification.requestPermission();if(p!=='granted')return toast('O Chrome não deu permissão para notificações.',5000)}
+  try{const r=await navigator.serviceWorker.ready;r.active.postMessage('testeAviso');toast('Aviso de teste enviado. Ele aparece na barra de notificações.',5000)}catch(e){toast('Não consegui mostrar o aviso agora.')}};
+notTela();
 function salvaSumiu(){try{localStorage.mrSumiu=JSON.stringify(SUMIU)}catch(e){}guardaNuvem('sumiu',SUMIU)}
 function tiraRadar(r){if(!r)return;escondePop();
   if(r.src==='meu'){const i=MEUS.findIndex(x=>x.id===r.id);if(i>=0){MEUS.splice(i,1);salvaMeus()}}
