@@ -26,8 +26,8 @@ async function curitiba() {
     const { execFileSync } = await import('node:child_process');
     h = execFileSync('curl', ['-sS', '-L', '-m', '90', '-A', UA, U], { encoding: 'utf8', maxBuffer: 5e7 });
   }
-  console.log('Curitiba html', h.length, (h.match(/<title>([^<]*)/i) || [])[1], h.includes('verNoMapa'), h.includes('lblIdentificacao'), h.slice(0, 300).replace(/\s+/g, ' '));
-  const re = /verNoMapa\('(-?[\d.]+)','(-?[\d.]+)'\)/g;
+  const q = "(?:'|&#39;|&#039;|&apos;)";
+  const re = new RegExp('verNoMapa\\(' + q + '(-?[\\d.]+)' + q + ',\\s*' + q + '(-?[\\d.]+)' + q + '\\)', 'g');
   let m, prev = 0; const out = [];
   while ((m = re.exec(h))) {
     const ch = h.slice(prev, m.index); prev = re.lastIndex;
