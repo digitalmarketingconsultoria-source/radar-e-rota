@@ -597,14 +597,11 @@ let RAD=[],MEUS=[],rotaCoords=null;
 async function carregaRadares(){
   RAD=(await all('radars'))||[];
   try{MEUS=JSON.parse(localStorage.mrMeus||'[]')}catch(e){MEUS=[]}
-  if(window.google&&google.script&&online()){
-    google.script.run.withSuccessHandler(j=>{try{const s=JSON.parse(j);if(s.length||!MEUS.length){MEUS=s;localStorage.mrMeus=JSON.stringify(MEUS)}else salvaMeus();desenhaRad()}catch(e){}}).lerMeusRadares();
-  }
   desenhaRad();setTimeout(()=>atualizaBase().then(()=>setTimeout(atualizaAreas,30000)),6000);
 }
 function salvaMeus(){
   try{localStorage.mrMeus=JSON.stringify(MEUS)}catch(e){}
-  if(window.google&&google.script)google.script.run.withFailureHandler(()=>{}).salvarMeusRadares(JSON.stringify(MEUS));
+  guardaNuvem('radares',MEUS);
 }
 const LIMS=[['todos','Todos'],['40','Até 40'],['60','50 a 60'],['80','70 a 80'],['90','90 ou mais'],['sem','Sem limite']];
 const ORIS=[['todas','Todas'],['osm','OpenStreetMap'],['meu','Marcados por mim']];
@@ -719,8 +716,7 @@ async function atualizaBase(forca){if(!online())return false;if(!forca&&Date.now
     localStorage.mrBaseT=Date.now();localStorage.mrBaseD=j.atualizado||'';RAD=await all('radars');desenhaRad();infoBase();return true}catch(e){return false}}
 async function atualizaAreas(){const a=(await all('areas'))||[];for(const x of a){if(!online()||navegando)return;const k='mrRadT_'+x.id;if(Date.now()-(+localStorage[k]||0)<SEMANA)continue;
   try{const nr=await baixaRadares(x.b);x.radares=nr;await put('areas',x.id,x);localStorage[k]=Date.now()}catch(e){return}await new Promise(r=>setTimeout(r,20000))}}
-function salvaSumiu(){try{localStorage.mrSumiu=JSON.stringify(SUMIU);localStorage.mrSumiuS='1'}catch(e){}
-  if(window.google&&google.script)google.script.run.withSuccessHandler(()=>{localStorage.mrSumiuS=''}).withFailureHandler(()=>{}).salvarDado('sumiu',JSON.stringify(SUMIU))}
+function salvaSumiu(){try{localStorage.mrSumiu=JSON.stringify(SUMIU)}catch(e){}guardaNuvem('sumiu',SUMIU)}
 function tiraRadar(r){if(!r)return;escondePop();
   if(r.src==='meu'){const i=MEUS.findIndex(x=>x.id===r.id);if(i>=0){MEUS.splice(i,1);salvaMeus()}}
   else if(r.src==='movel'){MOV=MOV.filter(x=>x.id!==r.id);try{localStorage.mrMov=JSON.stringify(MOV)}catch(e){}}
@@ -1267,11 +1263,33 @@ $('carOk').onclick=()=>{const pl=$('carPlaca').value.toUpperCase().replace(/[^A-
 const FIX_PADRAO=[{n:'Casa',ic:'🏠'},{n:'Trabalho',ic:'💼'},{n:'Lugar 3',ic:'⭐'},{n:'Lugar 4',ic:'⭐'},{n:'Lugar 5',ic:'⭐'}];
 let FIX=(()=>{try{const l=JSON.parse(localStorage.mrFix||'null');if(Array.isArray(l)&&l.length===5)return l}catch(e){}return FIX_PADRAO.map(x=>Object.assign({},x))})();
 const salvaFix=()=>{try{localStorage.mrFix=JSON.stringify(FIX)}catch(e){}desenhaFix();guardaNuvem('fix',FIX)};
-function guardaNuvem(k,v){if(window.google&&google.script)google.script.run.withFailureHandler(()=>{}).salvarDado(k,JSON.stringify(v))}
-function leNuvem(){if(!(window.google&&google.script&&online()))return;
-  google.script.run.withSuccessHandler(j=>{try{const sv=JSON.parse(j||'null');const temL=FIX.some(f=>f.lat!=null);if(Array.isArray(sv)&&sv.length===5&&sv.some(f=>f.lat!=null)&&!temL){FIX=sv;localStorage.mrFix=JSON.stringify(FIX);desenhaFix()}else if(temL)guardaNuvem('fix',FIX)}catch(e){}}).withFailureHandler(()=>{}).lerDado('fix');
-  google.script.run.withSuccessHandler(j=>{try{const sv=JSON.parse(j||'null');if(Array.isArray(sv)&&sv.length&&!MFX.length){MFX=sv;localStorage.mrFaixas=JSON.stringify(MFX);fxLista()}else if(MFX.length)guardaNuvem('faixas',MFX)}catch(e){}}).withFailureHandler(()=>{}).lerDado('faixas');
-  google.script.run.withSuccessHandler(j=>{try{const sv=JSON.parse(j||'null');if(localStorage.mrSumiuS)salvaSumiu();else if(Array.isArray(sv)){SUMIU=sv;localStorage.mrSumiu=JSON.stringify(SUMIU);desenhaRad()}}catch(e){}}).withFailureHandler(()=>{}).lerDado('sumiu')}
+/* ---------- Conta: favoritos, faixas, seus radares e radares que sumiram, iguais em todos os aparelhos ---------- */
+const CONTA_URL='https://script.google.com/macros/s/AKfycbxFxXz-7vjWDVNk7SqQdJCY6U5QKFUeZBfmRvnf8saw1XpGL2wqwhWlZuSxOE1fa5Ag/exec',CONTA_NOMES=['fix','faixas','radares','sumiu'];
+let kNova=false;
+const CONTA_K=(()=>{try{const m=location.hash.match(/k=([0-9a-f]{24,64})/i);if(m){if(localStorage.mrK!==m[1]){localStorage.mrK=m[1];localStorage.mrContaIni='';kNova=true}history.replaceState(null,'',location.pathname+location.search)}return localStorage.mrK||''}catch(e){return ''}})();
+function GS(){return !!(window.google&&google.script)}
+function gsRun(fn,...a){return new Promise(ok=>{try{google.script.run.withSuccessHandler(r=>ok(r===undefined?true:r)).withFailureHandler(()=>ok(false))[fn](...a)}catch(e){ok(false)}})}
+function contaPost(o){return fetchT(CONTA_URL,{method:'POST',body:JSON.stringify(Object.assign({k:CONTA_K},o)),headers:{'Content-Type':'text/plain;charset=utf-8'},redirect:'follow'},20000).then(r=>r.json())}
+function guardaNuvem(k,v){try{localStorage['mrSujo_'+k]='1'}catch(e){}const j=JSON.stringify(v);
+  const p=GS()?(k==='radares'?gsRun('salvarMeusRadares',j):gsRun('salvarDado',k,j)):(CONTA_K&&online()?contaPost({a:'salvar',nome:k,valor:j}).then(r=>!!(r&&r.ok)).catch(()=>false):Promise.resolve(false));
+  return p.then(ok=>{if(ok)try{delete localStorage['mrSujo_'+k]}catch(e){}return ok})}
+function contaLocal(k){return k==='fix'?FIX:k==='faixas'?MFX:k==='radares'?MEUS:SUMIU}
+function contaAplica(k,v){const t=JSON.stringify(v);if(k==='fix'){FIX=v;localStorage.mrFix=t;desenhaFix()}else if(k==='faixas'){MFX=v;localStorage.mrFaixas=t;fxLista()}else if(k==='radares'){MEUS=v;localStorage.mrMeus=t;desenhaRad()}else{SUMIU=v;localStorage.mrSumiu=t;desenhaRad()}}
+function contaJunta(k,srv,loc){if(k==='fix')return srv.map((f,i)=>f&&f.lat!=null?f:(loc[i]&&loc[i].lat!=null?loc[i]:f));
+  const ch=x=>x&&x.id?x.id:x&&x.lat!=null?(+x.lat).toFixed(4)+','+(+x.lon).toFixed(4):JSON.stringify(x);const vi=new Set(srv.map(ch));return srv.concat(loc.filter(x=>!vi.has(ch(x))))}
+async function leNuvem(){if(!online()||(!GS()&&!CONTA_K))return;leNuvem.t=Date.now();let d={};
+  if(GS()){const p=await new Promise(ok=>{try{google.script.url.getLocation(l=>ok((l&&l.parameter&&l.parameter.k)||''))}catch(e){ok('')}});
+    if(p&&localStorage.mrAtivo!==p&&await gsRun('ativarConta',p)===true){localStorage.mrAtivo=p;localStorage.mrContaIni='';kNova=true}
+    for(const k of ['fix','faixas','sumiu'])d[k]=await gsRun('lerDado',k);d.radares=await gsRun('lerMeusRadares')}
+  else{try{d=await contaPost({a:'ler'})}catch(e){return}if(!d||d.erro){if(d&&d.erro==='chave')toast('A chave da conta deste aparelho não confere. Abra de novo o link de ativação.',6000);return}}
+  const ini=localStorage.mrContaIni==='1';
+  for(const k of CONTA_NOMES){if(d[k]===false)continue;let srv=null;try{srv=JSON.parse(d[k]||'null')}catch(e){}
+    const loc=contaLocal(k),ok=Array.isArray(srv)&&(k!=='fix'||srv.length===5),tem=k==='fix'?loc.some(f=>f.lat!=null):loc.length>0;
+    if(!ini){const v=ok?contaJunta(k,srv,loc):loc;if(ok)contaAplica(k,v);if(!ok?tem:JSON.stringify(v)!==JSON.stringify(srv))guardaNuvem(k,v)}
+    else if(localStorage['mrSujo_'+k])guardaNuvem(k,loc);
+    else if(ok){if(JSON.stringify(srv)!==JSON.stringify(loc))contaAplica(k,srv)}
+    else if(tem)guardaNuvem(k,loc)}
+  localStorage.mrContaIni='1';if(kNova){kNova=false;toast('Conta ligada neste aparelho: favoritos, faixas e radares ficam iguais no celular, na instalável e no carro.',6000)}}
 function desenhaFix(){
   $('fix').innerHTML=FIX.map((f,i)=>`<button data-fx="${i}" class="${f.lat==null?'vazio':''}">${esc(f.ic||'⭐')} ${esc(f.n)}${f.lat==null?' +':''}</button>`).join('');
   $('fixL').innerHTML=FIX.map((f,i)=>`<div class="item"><input data-fn="${i}" value="${esc(f.n)}" maxlength="24"><small class="mut">${f.lat==null?'Ainda não salvo':esc(f.end||(f.lat.toFixed(5)+', '+f.lon.toFixed(5)))}</small><div class="row"><button data-fg="${i}">📍 Minha posição (GPS)</button><button data-fm="${i}">Centro do mapa</button><button data-fb="${i}">🔎 Buscar endereço</button>${destino?`<button data-fd="${i}">Destino atual</button>`:''}${f.lat!=null?`<button data-fa="${i}">Apagar</button>`:''}</div></div>`).join('');
@@ -1719,7 +1737,7 @@ $('bLoc').onclick=()=>{
   else{modoLoc=1;map.easeTo({center:[meuPos.lon,meuPos.lat],bearing:0,pitch:0,duration:700})}
   marcaLoc();
 };
-marcaLoc();desenhaFix();desenhaCar();desenhaModo();setTimeout(leNuvem,1200);
+marcaLoc();desenhaFix();desenhaCar();desenhaModo();setTimeout(leNuvem,1200);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-(leNuvem.t||0)>60000)leNuvem()});addEventListener('online',()=>setTimeout(leNuvem,3000));
 $('bGps').onclick=()=>{ligaGps();seguir=!seguir||!meuPos;$('bGps').classList.toggle('on',seguir);if(meuPos&&map)map.easeTo({center:[meuPos.lon,meuPos.lat],zoom:Math.max(map.getZoom(),16.5)})};
 $('bSat').onclick=$('bSat2').onclick=()=>{CFG.sat=!CFG.sat;salvaCfg();aplicaSat()};
 let pipV=null,pipC=null,pipT=null,pipSvg={k:'',img:null};
