@@ -306,6 +306,12 @@ body.nav .maplibregl-ctrl-bottom-left,body.nav .maplibregl-ctrl-bottom-right{dis
       </div>
     </section>
     <section class="sec" id="s-ajustes">
+      <div class="box" id="contaBox"><h3>Conta (favoritos iguais em todos os aparelhos)</h3>
+        <div class="mut" id="contaSt"></div>
+        <div class="row" id="contaGerar"><button class="g" id="bCodigo">Mostrar código para ligar outro aparelho</button></div>
+        <div id="contaCod" style="display:none;font-size:36px;font-weight:900;letter-spacing:8px;color:var(--gold);text-align:center;margin:10px 0"></div>
+        <div id="contaLigar"><div class="row"><input id="contaIn" inputmode="numeric" maxlength="6" placeholder="Código de 6 números"></div><div class="row"><button class="g" id="bLigar">Ligar este aparelho</button></div></div>
+      </div>
       <div class="box"><h3>Alerta de radar</h3>
         <div class="mut">Avisar a partir de</div>
         <div class="chips" id="fDist"></div>
@@ -716,6 +722,16 @@ async function atualizaBase(forca){if(!online())return false;if(!forca&&Date.now
     localStorage.mrBaseT=Date.now();localStorage.mrBaseD=j.atualizado||'';RAD=await all('radars');desenhaRad();infoBase();return true}catch(e){return false}}
 async function atualizaAreas(){const a=(await all('areas'))||[];for(const x of a){if(!online()||navegando)return;const k='mrRadT_'+x.id;if(Date.now()-(+localStorage[k]||0)<SEMANA)continue;
   try{const nr=await baixaRadares(x.b);x.radares=nr;await put('areas',x.id,x);localStorage[k]=Date.now()}catch(e){return}await new Promise(r=>setTimeout(r,20000))}}
+function contaTela(){const lig=GS()?localStorage.mrContaGS==='1':!!localStorage.mrK;
+  $('contaSt').textContent=lig?'Ligada neste aparelho: favoritos, faixas e radares ficam iguais no celular, na instalável e no carro.':GS()?'Este link ainda não está ligado à conta.':'Este aparelho ainda não está ligado. No celular, abra Menu › Ajustes › Conta e toque em "Mostrar código". Depois digite os 6 números aqui.';
+  $('contaGerar').style.display=lig?'':'none';$('contaLigar').style.display=lig||GS()?'none':''}
+$('bCodigo').onclick=async()=>{if(!online())return toast('Sem internet agora.');let c='';try{if(GS())c=await gsRun('codigoConta');else{const x=await contaPost({a:'codigo'});c=x&&x.codigo}}catch(e){}
+  if(!c||typeof c!=='string')return toast('Não consegui gerar o código agora. Tente de novo.');$('contaCod').textContent=c;$('contaCod').style.display='block';toast('No outro aparelho: Menu › Ajustes › Conta, digite '+c+'. Vale por 15 minutos.',9000)};
+$('bLigar').onclick=async()=>{const c=$('contaIn').value.replace(/\D/g,'');if(c.length!==6)return toast('Digite os 6 números do código.');if(!online())return toast('Sem internet agora.');
+  try{const x=await fetchT(CONTA_URL,{method:'POST',body:JSON.stringify({a:'parear',c}),headers:{'Content-Type':'text/plain;charset=utf-8'},redirect:'follow'},20000).then(y=>y.json());
+    if(x&&x.ok&&x.k){localStorage.mrK=x.k;localStorage.mrContaIni='';toast('Conta ligada neste aparelho! Abrindo de novo...',3000);setTimeout(()=>location.reload(),1800)}
+    else toast(x&&x.erro==='tentativas'?'Muitas tentativas. Gere um código novo no celular.':'Código errado ou vencido. Gere um novo no celular.',5000)}catch(e){toast('Não consegui falar com a conta agora. Tente de novo.')}};
+contaTela();
 function salvaSumiu(){try{localStorage.mrSumiu=JSON.stringify(SUMIU)}catch(e){}guardaNuvem('sumiu',SUMIU)}
 function tiraRadar(r){if(!r)return;escondePop();
   if(r.src==='meu'){const i=MEUS.findIndex(x=>x.id===r.id);if(i>=0){MEUS.splice(i,1);salvaMeus()}}
@@ -1280,6 +1296,7 @@ function contaJunta(k,srv,loc){if(k==='fix')return srv.map((f,i)=>f&&f.lat!=null
 async function leNuvem(){if(!online()||(!GS()&&!CONTA_K))return;leNuvem.t=Date.now();let d={};
   if(GS()){const p=await new Promise(ok=>{try{google.script.url.getLocation(l=>ok((l&&l.parameter&&l.parameter.k)||''))}catch(e){ok('')}});
     if(p&&localStorage.mrAtivo!==p&&await gsRun('ativarConta',p)===true){localStorage.mrAtivo=p;localStorage.mrContaIni='';kNova=true}
+    localStorage.mrContaGS=(await gsRun('estadoConta'))===true?'1':'';contaTela();
     for(const k of ['fix','faixas','sumiu'])d[k]=await gsRun('lerDado',k);d.radares=await gsRun('lerMeusRadares')}
   else{try{d=await contaPost({a:'ler'})}catch(e){return}if(!d||d.erro){if(d&&d.erro==='chave')toast('A chave da conta deste aparelho não confere. Abra de novo o link de ativação.',6000);return}}
   const ini=localStorage.mrContaIni==='1';
