@@ -15,9 +15,17 @@ try { velho = JSON.parse(fs.readFileSync(ARQ, 'utf8')); } catch (e) {}
 const ent = s => s.replace(/&#(\d+);/g, (_, n) => String.fromCharCode(+n)).replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&ccedil;/g, 'ç').replace(/&atilde;/g, 'ã').trim();
 
 async function curitiba() {
-  const r = await fetch('https://transito.curitiba.pr.gov.br/fiscalizacaoeletronica', { headers: { 'User-Agent': UA } });
-  if (!r.ok) throw new Error('Curitiba HTTP ' + r.status);
-  const h = await r.text();
+  const U = 'https://transito.curitiba.pr.gov.br/fiscalizacaoeletronica';
+  let h;
+  try {
+    const r = await fetch(U, { headers: { 'User-Agent': UA } });
+    if (!r.ok) throw new Error('Curitiba HTTP ' + r.status);
+    h = await r.text();
+  } catch (e) {
+    console.log('fetch Curitiba falhou:', e.message, e.cause && (e.cause.code || e.cause.message));
+    const { execFileSync } = await import('node:child_process');
+    h = execFileSync('curl', ['-sS', '-L', '-m', '90', '-A', UA, U], { encoding: 'utf8', maxBuffer: 5e7 });
+  }
   const re = /verNoMapa\('(-?[\d.]+)','(-?[\d.]+)'\)/g;
   let m, prev = 0; const out = [];
   while ((m = re.exec(h))) {
@@ -61,7 +69,7 @@ const novo = { v: 1, bbox: BBOX, atualizado: velho.atualizado || null, oficial: 
   fontes: { oficial: 'Prefeitura de Curitiba, Setran: transito.curitiba.pr.gov.br/fiscalizacaoeletronica', osm: '© colaboradores do OpenStreetMap, ODbL (openstreetmap.org/copyright)' } };
 const hoje = new Date().toISOString().slice(0, 10);
 let mudou = false;
-try { const c = await curitiba(); console.log('Curitiba:', c.length); novo.oficial = c; novo.oficialData = hoje; mudou = true; } catch (e) { console.log('Curitiba falhou:', e.message); }
+try { const c = await curitiba(); console.log('Curitiba:', c.length); novo.oficial = c; novo.oficialData = hoje; mudou = true; } catch (e) { console.log('Curitiba falhou:', e.message, e.cause && (e.cause.code || e.cause.message)); }
 try { const o = await osm(); console.log('OSM:', o.length); novo.osm = o; novo.osmData = hoje; mudou = true; } catch (e) { console.log('OSM falhou:', e.message); }
 if (!mudou) { console.log('Nada atualizado'); process.exit(0); }
 novo.atualizado = hoje;
