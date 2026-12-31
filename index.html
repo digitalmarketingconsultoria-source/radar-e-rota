@@ -61,6 +61,7 @@ input,select{font:16px system-ui,sans-serif;background:#0b1422;color:var(--ink);
 @keyframes pisca{50%{box-shadow:0 0 0 10px #e0453a66}}
 #rpop .lim{width:80px;height:80px;border-radius:50%;background:#fff;border:9px solid #d0161c;color:#111;font-size:30px;font-weight:900;display:flex;align-items:center;justify-content:center;flex:none}
 #rpop .mid{flex:1;text-align:center}
+#rpop .rpS{margin-top:8px;background:none;border:1px solid var(--gold);color:var(--gold);border-radius:12px;padding:4px 10px;font-size:13px;font-weight:700}
 #rpop .mid small{color:#c9d4e5;display:block;font-size:13px}
 #rpop .mid b{font-size:28px;display:block;line-height:1.15}
 #rpop .bar{background:#ffffff22}
@@ -180,7 +181,7 @@ body.nav .maplibregl-ctrl-bottom-left,body.nav .maplibregl-ctrl-bottom-right{dis
 <div id="card"><div class="ch"><div><b id="cN"></b><small id="cE"></small><small id="cH" style="display:none;font-weight:600;margin-top:3px"></small></div><button id="cX" aria-label="Fechar">✕</button></div><div id="cModo"></div><div id="cR" class="mut"></div><div id="cAlt"></div><div class="row"><button class="g" id="cIr" disabled>▶ Iniciar</button><button id="cRota">Partida e passos</button></div><div class="row"><button id="cPark">🅿️ Estacionar perto</button><button id="cFix">⭐ Favorito</button></div></div>
 <button id="bLoc" aria-label="Voltar para a minha posição"></button>
 <button class="g" id="recentra">◎ Centralizar</button><button id="bHud">🪟 Para-brisa</button><div id="dir"><button id="bMenu2" title="Menu">☰</button><button id="bRadAdd2" title="Marcar radar aqui">📷</button><button id="bClima2" title="Tempo agora">⛅</button><button id="bShare2" title="Compartilhar">📤</button><button id="bFx2" title="Cadastrar faixas aqui">🛣️</button><button id="bMovel2" title="Avisar radar móvel aqui">🚓</button><button id="bHud2" title="Para-brisa">🪟</button><button id="bAlt2" title="Rotas alternativas">🔀</button><button id="bSat2" title="Satélite ou ruas">SAT</button><button id="bPip2" title="Janela pequena (fica por cima de outros apps)">📺</button><button id="bMais2" title="Botões">⋮</button></div><div id="clima"></div><div id="hudp"><div class="in" id="hudIn"><div class="al" id="hAl"></div><div class="sp" id="hSp">0</div><div class="ds" id="hDs"></div><div class="ins" id="hIns"></div></div><div class="bt"><button id="hEsp">Espelhar</button><button id="hSai">Sair</button></div></div><button id="bMovel">🚓 Radar móvel aqui</button>
-<div id="altPop" style="display:none;position:absolute;left:50%;transform:translateX(-50%);top:120px;z-index:30;width:min(400px,calc(100% - 20px));background:#0b1422f2;color:#fff;border:2px solid var(--gold);border-radius:18px;padding:12px;box-shadow:0 8px 30px #000b"></div><div id="rpop"><button class="x" id="rpX" title="Fechar">✕</button><div class="lim" id="rpL">60</div><div class="mid"><small id="rpK">Radar fixo</small><b id="rpD">300 m</b><div class="bar"><i id="rpB"></i></div></div><div class="spd"><b id="rpV">0</b><small>km/h</small></div></div>
+<div id="altPop" style="display:none;position:absolute;left:50%;transform:translateX(-50%);top:120px;z-index:30;width:min(400px,calc(100% - 20px));background:#0b1422f2;color:#fff;border:2px solid var(--gold);border-radius:18px;padding:12px;box-shadow:0 8px 30px #000b"></div><div id="rpop"><button class="x" id="rpX" title="Fechar">✕</button><div class="lim" id="rpL">60</div><div class="mid"><small id="rpK">Radar fixo</small><b id="rpD">300 m</b><div class="bar"><i id="rpB"></i></div><button id="rpS" class="rpS">Não tem radar</button></div><div class="spd"><b id="rpV">0</b><small>km/h</small></div></div>
 <div id="rede">Sem internet: usando mapas baixados</div>
 <div id="fab">
   <button id="bGps" title="Minha posição" style="display:none">GPS</button>
@@ -240,10 +241,13 @@ body.nav .maplibregl-ctrl-bottom-left,body.nav .maplibregl-ctrl-bottom-right{dis
         <div class="row"><button class="g" id="bMarcarGps">Na minha posição</button><button id="bMarcarMira">No centro da tela</button></div>
       </div>
       <div class="box"><h3>Atualizar radares</h3>
-        <div class="mut">Busca os radares da área que está na tela, pela internet. As áreas baixadas já trazem os radares delas.</div>
+        <div class="mut">Toda semana o app atualiza sozinho os radares de Curitiba e região (lista oficial da Prefeitura de Curitiba e OpenStreetMap) e os das áreas baixadas. Aqui você também busca os da área que está na tela.</div>
         <div class="row"><button id="bBuscarRad">Buscar radares nesta área</button></div>
+        <div class="row"><button id="bBase">Atualizar Curitiba e região agora</button></div>
+        <div class="mut" id="baseInfo" style="margin-top:8px"></div>
       </div>
       <div class="box"><h3>Meus radares</h3><div id="meus" class="mut">Nenhum ainda.</div></div>
+      <div class="box"><h3>Radares que sumiram</h3><div class="mut">Quando um radar não existe mais, toque nele no mapa (ou em "Não tem radar" no aviso) e escolha "Sumiu". Ele sai do mapa e dos avisos e fica salvo na sua conta. Toque em Voltar para trazer de volta.</div><div id="sumiuL" class="mut" style="margin-top:8px">Nenhum.</div></div>
     </section>
     <section class="sec" id="s-offline">
       <div class="box"><h3>Baixar uma cidade</h3>
@@ -561,7 +565,9 @@ async function start(){
     if(!fs.length)return toast('Segure o dedo em cima do nome de uma rua para corrigir.');
     abreCorr(fs[0].properties.name,e.lngLat);
   });
-  map.on('click','rad-c',e=>{const p=e.features[0].properties;toast('Radar'+(p.lim?' de '+p.lim+' km/h':' (limite não informado)')+(p.src==='meu'?' · marcado por você':p.src==='pref'?' · lista oficial da Prefeitura':' · OpenStreetMap'),4000)});
+  map.on('click','rad-c',async e=>{const p=e.features[0].properties;const r=todos().find(x=>x.id===p.id);const t='Radar'+(p.lim?' de '+p.lim+' km/h':' (limite não informado)'),o=p.src==='meu'?'Marcado por você.':p.src==='pref'?(r&&r.nome!=null?'Lista oficial da Prefeitura de Curitiba'+(r.nome?' · '+r.nome:''):'Lista oficial da Prefeitura de São José dos Pinhais')+'.':p.src==='movel'?'Radar móvel avisado.':'OpenStreetMap.';
+    if(!r){toast(t+' · '+o,4000);return}
+    if(await modal(t,o+' Se ele não existe mais, toque em "Sumiu": ele sai do mapa e dos avisos, e fica salvo na sua conta.','Sumiu'))tiraRadar(r)});
   map.on('mouseenter','rad-c',()=>map.getCanvas().style.cursor='pointer');
   map.on('mouseleave','rad-c',()=>map.getCanvas().style.cursor='');
   estima();
@@ -594,7 +600,7 @@ async function carregaRadares(){
   if(window.google&&google.script&&online()){
     google.script.run.withSuccessHandler(j=>{try{const s=JSON.parse(j);if(s.length||!MEUS.length){MEUS=s;localStorage.mrMeus=JSON.stringify(MEUS)}else salvaMeus();desenhaRad()}catch(e){}}).lerMeusRadares();
   }
-  desenhaRad();
+  desenhaRad();setTimeout(()=>atualizaBase().then(()=>setTimeout(atualizaAreas,30000)),6000);
 }
 function salvaMeus(){
   try{localStorage.mrMeus=JSON.stringify(MEUS)}catch(e){}
@@ -624,14 +630,21 @@ function marcaMovel(lat,lon){const r={id:'mv'+Date.now(),lat,lon,t:Date.now()};M
 const RAD_PREF=[["ASVN02-1",-25.506701,-49.172874,40,50],["ASVN02-2",-25.506701,-49.172874,220,50],["RD14-1",-25.501158,-49.16752,40,50],["RD14-2",-25.501106,-49.167587,220,50],["RD17-1",-25.513439,-49.179132,40,50],["RD17-2",-25.513439,-49.179132,220,50],["RD01-2",-25.551424,-49.20886,31,50],["RD01-1",-25.551424,-49.20886,211,50],["ASV100-2",-25.524219,-49.189355,220,50],["ASV100-1",-25.524219,-49.189355,40,50],["RD31-1",-25.526568,-49.196954,343,70],["RD31-2",-25.526568,-49.196954,163,70],["RD32-1",-25.514827,-49.201082,341,70],["RD32-2",-25.514827,-49.201082,161,70],["RD07",-25.550122,-49.185223,"",50],["RD59-1",-25.5305,-49.214997,297,50],["RD59-2",-25.5305,-49.214997,117,50],["RD58-1",-25.530922,-49.200356,296,50],["RD58-2",-25.530922,-49.200356,116,50],["RD05",-25.571147,-49.172039,"",60],["RD06",-25.562224,-49.165792,"",50],["RD15",-25.50231,-49.148339,"",50],["ASV3A-1",-25.521731,-49.198608,343,70],["ASV3A-2",-25.521731,-49.198608,163,70],["ASV3A-3",-25.521731,-49.198608,252,50]].map(x=>({id:'p'+x[0],lat:x[1],lon:x[2],dir:x[3]===''?'':String(x[3]),lim:x[4],src:'pref'}));
 let prefOk=null,prefN=-1;
 function radPref(){if(prefN===RAD.length&&prefOk)return prefOk;prefN=RAD.length;prefOk=RAD_PREF.filter(p=>!RAD.some(r=>dist(r.lat,r.lon,p.lat,p.lon)<35&&(!r.dir||!p.dir||difAng(+r.dir,+p.dir)<45)));return prefOk}
-function todos(){buscaMov();return RAD.concat(radPref(),MEUS,movVivos())}
+let RAD_OF=(()=>{try{return JSON.parse(localStorage.mrOf||'[]')}catch(e){return []}})(),SUMIU=(()=>{try{return JSON.parse(localStorage.mrSumiu||'[]')}catch(e){return []}})(),baseC=null,baseK='';
+const perto35=(a,b)=>Math.abs(a.lat-b.lat)<0.0006&&Math.abs(a.lon-b.lon)<0.0007&&dist(a.lat,a.lon,b.lat,b.lon)<35&&(!a.dir||!b.dir||difAng(+a.dir,+b.dir)<45);
+function sumiu(r){return SUMIU.some(s=>s.id===r.id||Math.abs(s.lat-r.lat)<0.0003&&Math.abs(s.lon-r.lon)<0.0003&&dist(s.lat,s.lon,r.lat,r.lon)<25)}
+function baseRad(){const k=RAD.length+'|'+RAD_OF.length+'|'+SUMIU.length;if(k===baseK&&baseC)return baseC;baseK=k;
+  const osm=RAD.filter(r=>!RAD_OF.some(p=>perto35(r,p))),pref=radPref().filter(p=>!RAD_OF.some(o=>perto35(p,o)));
+  baseC=osm.concat(RAD_OF,pref).filter(r=>!sumiu(r));return baseC}
+function todos(){buscaMov();return baseRad().concat(MEUS,movVivos())}
 function desenhaRad(){
   const lst=todos();
   if(rotaCoords)lst.forEach(r=>r.naRota=pertoRota(r));
   const vis=lst.filter(passaFiltro);
-  if(map&&map.getSource('radares'))map.getSource('radares').setData({type:'FeatureCollection',features:$('bRad').classList.contains('on')?vis.map(r=>({type:'Feature',geometry:{type:'Point',coordinates:[r.lon,r.lat]},properties:{lim:r.lim||'',src:r.src,rot:r.lim?r.lim+' km/h':'radar'}})):[]});
-  $('contaRad').textContent=vis.length+' radares no mapa ('+RAD.length+' do OpenStreetMap, '+MEUS.length+' seus)'+(rotaCoords?' · '+lst.filter(r=>r.naRota).length+' na rota':'');
+  if(map&&map.getSource('radares'))map.getSource('radares').setData({type:'FeatureCollection',features:$('bRad').classList.contains('on')?vis.map(r=>({type:'Feature',geometry:{type:'Point',coordinates:[r.lon,r.lat]},properties:{id:r.id,lim:r.lim||'',src:r.src,rot:r.lim?r.lim+' km/h':'radar'}})):[]});
+  $('contaRad').textContent=vis.length+' radares no mapa ('+RAD.length+' do OpenStreetMap, '+RAD_OF.length+' da Prefeitura de Curitiba, '+MEUS.length+' seus)'+(rotaCoords?' · '+lst.filter(r=>r.naRota).length+' na rota':'');
   $('meus').innerHTML=MEUS.length?MEUS.map((r,i)=>`<div class="item"><div>${r.lim?esc(r.lim)+' km/h':'Sem limite'}<br><small class="mut">${r.lat.toFixed(5)}, ${r.lon.toFixed(5)}</small></div><button data-ver="${i}">Ver</button><button data-del="${i}">Apagar</button></div>`).join(''):'Nenhum ainda.';
+  $('sumiuL').innerHTML=SUMIU.length?SUMIU.map((r,i)=>`<div class="item"><div>${r.lim?esc(r.lim)+' km/h':'Radar'}<br><small class="mut">${(+r.lat).toFixed(5)}, ${(+r.lon).toFixed(5)}</small></div><button data-sv="${i}">Ver</button><button data-vol="${i}">Voltar</button></div>`).join(''):'Nenhum.';
 }
 $('meus').onclick=async e=>{
   const v=e.target.dataset.ver,d=e.target.dataset.del;
@@ -676,6 +689,7 @@ async function baixaRadares(b){
     if(x.type==='relation'&&x.members){const dev=x.members.find(m=>m.role==='device'&&m.type==='node')||x.members.find(m=>m.type==='node');const nd=dev&&nodes[dev.ref];if(nd&&!out['n'+nd.id])out['r'+x.id]={id:'r'+x.id,lat:nd.lat,lon:nd.lon,lim:parseLim(x.tags&&x.tags.maxspeed),dir:'',src:'osm'}}
   });
   const lst=Object.values(out);
+  for(const x of RAD)if(x.src==='osm'&&!out[x.id]&&x.lon>=w&&x.lon<=e&&x.lat>=s&&x.lat<=n)await del('radars',x.id);
   for(const r of lst)await put('radars',r.id,r);
   RAD=await all('radars');desenhaRad();setTimeout(desenhaRad,500);
   return lst.length;
@@ -692,6 +706,29 @@ function marca(lat,lon,lim){
 }
 $('bMarcarGps').onclick=()=>{if(!meuPos)return toast('Ainda sem posição do GPS. Toque em GPS primeiro.');marca(meuPos.lat,meuPos.lon)};
 $('bMarcarMira').onclick=()=>{const c=map.getCenter();marca(c.lat,c.lng)};
+
+/* ---------- Base aberta (Curitiba e região) e radares que sumiram ---------- */
+const BASE_URL='https://digitalmarketingconsultoria-source.github.io/radar-e-rota/radares-base.json',SEMANA=7*864e5;
+function infoBase(){const d=localStorage.mrBaseD;$('baseInfo').textContent=(d?'Última atualização: '+d.split('-').reverse().join('/')+' · '+RAD_OF.length+' radares da Prefeitura de Curitiba.':'Ainda não atualizado (precisa de internet).')+' Fontes: Prefeitura de Curitiba (Setran) e © colaboradores do OpenStreetMap (ODbL).'}
+async function atualizaBase(forca){if(!online())return false;if(!forca&&Date.now()-(+localStorage.mrBaseT||0)<SEMANA)return false;
+  try{const r=await fetchT(BASE_URL,{cache:'no-cache'},25000);if(!r.ok)return false;const j=await r.json();if(!j||!Array.isArray(j.osm)||!Array.isArray(j.oficial))return false;
+    const [w,s,e,n]=j.bbox||[0,0,0,0],dentro=x=>x.lon>=w&&x.lon<=e&&x.lat>=s&&x.lat<=n;
+    if(j.osm.length){const novos=new Set(j.osm.map(x=>x[0]));for(const x of RAD)if(x.src==='osm'&&dentro(x)&&!novos.has(x.id))await del('radars',x.id);
+      for(const x of j.osm)await put('radars',x[0],{id:x[0],lat:x[1],lon:x[2],lim:x[3]||'',dir:x[4]||'',src:'osm'})}
+    if(j.oficial.length){RAD_OF=j.oficial.map(x=>({id:'c'+String(x[0]).replace(/\W+/g,''),lat:x[1],lon:x[2],lim:x[3]||'',dir:'',src:'pref',nome:x[4]||''}));try{localStorage.mrOf=JSON.stringify(RAD_OF)}catch(e){}}
+    localStorage.mrBaseT=Date.now();localStorage.mrBaseD=j.atualizado||'';RAD=await all('radars');desenhaRad();infoBase();return true}catch(e){return false}}
+async function atualizaAreas(){const a=(await all('areas'))||[];for(const x of a){if(!online()||navegando)return;const k='mrRadT_'+x.id;if(Date.now()-(+localStorage[k]||0)<SEMANA)continue;
+  try{const nr=await baixaRadares(x.b);x.radares=nr;await put('areas',x.id,x);localStorage[k]=Date.now()}catch(e){return}await new Promise(r=>setTimeout(r,20000))}}
+function salvaSumiu(){try{localStorage.mrSumiu=JSON.stringify(SUMIU);localStorage.mrSumiuS='1'}catch(e){}
+  if(window.google&&google.script)google.script.run.withSuccessHandler(()=>{localStorage.mrSumiuS=''}).withFailureHandler(()=>{}).salvarDado('sumiu',JSON.stringify(SUMIU))}
+function tiraRadar(r){if(!r)return;escondePop();
+  if(r.src==='meu'){const i=MEUS.findIndex(x=>x.id===r.id);if(i>=0){MEUS.splice(i,1);salvaMeus()}}
+  else if(r.src==='movel'){MOV=MOV.filter(x=>x.id!==r.id);try{localStorage.mrMov=JSON.stringify(MOV)}catch(e){}}
+  else{SUMIU.push({id:r.id,lat:+(+r.lat).toFixed(6),lon:+(+r.lon).toFixed(6),lim:r.lim||'',t:Date.now()});salvaSumiu()}
+  FECH[r.id]=1;desenhaRad();toast('Pronto: esse radar saiu do mapa e dos avisos.',4000)}
+$('sumiuL').onclick=e=>{const v=e.target.dataset.vol,sv=e.target.dataset.sv;if(sv!=null){const r=SUMIU[+sv];fechaMenu();map.flyTo({center:[r.lon,r.lat],zoom:16})}if(v!=null){SUMIU.splice(+v,1);salvaSumiu();desenhaRad();toast('O radar voltou para o mapa e para os avisos.')}};
+$('bBase').onclick=async()=>{if(!online())return toast('Sem internet agora.');toast('Atualizando os radares de Curitiba e região...',30000);const ok=await atualizaBase(true);toast(ok?'Radares de Curitiba e região atualizados.':'Não consegui atualizar agora. Tente de novo mais tarde.',4000)};
+addEventListener('online',()=>setTimeout(()=>atualizaBase(),5000));infoBase();
 
 /* ---------- GPS e alertas ---------- */
 let watchId=null,ultimo=null,alertados={},head=null,wake=null;
@@ -856,6 +893,7 @@ function fechaPopRad(){const a=verificaRadar.alvoR;if(a){FECH[a.id]=1;fechaAqui(
 function popAberto(){return $('rpop').style.display==='flex'||$('toast').style.display==='block'}
 function fechaAvisos(){$('toast').style.display='none';clearTimeout(toast.h);if($('rpop').style.display==='flex')fechaPopRad()}
 $('rpX').onclick=e=>{e.stopPropagation();fechaPopRad()};
+$('rpS').onclick=async e=>{e.stopPropagation();const a=verificaRadar.alvoR;if(!a)return;if(await modal('Esse radar sumiu?','Ele sai do mapa e dos avisos e fica salvo na sua conta. Dá para trazer de volta no Menu, em Radares.','Sumiu'))tiraRadar(a)};
 function mostraPop(lim,d,v,tipo){
   if(testeRad==='x')return;const pop=$('rpop'),vel=$('vel'),acima=!!lim&&v>lim+CFG.tol;
   pop.style.display='flex';pop.style.top=(navegando&&$('nav').offsetHeight?($('nav').offsetTop+$('nav').offsetHeight+10):150)+'px';pop.classList.toggle('over',acima);pop.classList.toggle('sem',!lim);
@@ -1232,7 +1270,8 @@ const salvaFix=()=>{try{localStorage.mrFix=JSON.stringify(FIX)}catch(e){}desenha
 function guardaNuvem(k,v){if(window.google&&google.script)google.script.run.withFailureHandler(()=>{}).salvarDado(k,JSON.stringify(v))}
 function leNuvem(){if(!(window.google&&google.script&&online()))return;
   google.script.run.withSuccessHandler(j=>{try{const sv=JSON.parse(j||'null');const temL=FIX.some(f=>f.lat!=null);if(Array.isArray(sv)&&sv.length===5&&sv.some(f=>f.lat!=null)&&!temL){FIX=sv;localStorage.mrFix=JSON.stringify(FIX);desenhaFix()}else if(temL)guardaNuvem('fix',FIX)}catch(e){}}).withFailureHandler(()=>{}).lerDado('fix');
-  google.script.run.withSuccessHandler(j=>{try{const sv=JSON.parse(j||'null');if(Array.isArray(sv)&&sv.length&&!MFX.length){MFX=sv;localStorage.mrFaixas=JSON.stringify(MFX);fxLista()}else if(MFX.length)guardaNuvem('faixas',MFX)}catch(e){}}).withFailureHandler(()=>{}).lerDado('faixas')}
+  google.script.run.withSuccessHandler(j=>{try{const sv=JSON.parse(j||'null');if(Array.isArray(sv)&&sv.length&&!MFX.length){MFX=sv;localStorage.mrFaixas=JSON.stringify(MFX);fxLista()}else if(MFX.length)guardaNuvem('faixas',MFX)}catch(e){}}).withFailureHandler(()=>{}).lerDado('faixas');
+  google.script.run.withSuccessHandler(j=>{try{const sv=JSON.parse(j||'null');if(localStorage.mrSumiuS)salvaSumiu();else if(Array.isArray(sv)){SUMIU=sv;localStorage.mrSumiu=JSON.stringify(SUMIU);desenhaRad()}}catch(e){}}).withFailureHandler(()=>{}).lerDado('sumiu')}
 function desenhaFix(){
   $('fix').innerHTML=FIX.map((f,i)=>`<button data-fx="${i}" class="${f.lat==null?'vazio':''}">${esc(f.ic||'⭐')} ${esc(f.n)}${f.lat==null?' +':''}</button>`).join('');
   $('fixL').innerHTML=FIX.map((f,i)=>`<div class="item"><input data-fn="${i}" value="${esc(f.n)}" maxlength="24"><small class="mut">${f.lat==null?'Ainda não salvo':esc(f.end||(f.lat.toFixed(5)+', '+f.lon.toFixed(5)))}</small><div class="row"><button data-fg="${i}">📍 Minha posição (GPS)</button><button data-fm="${i}">Centro do mapa</button><button data-fb="${i}">🔎 Buscar endereço</button>${destino?`<button data-fd="${i}">Destino atual</button>`:''}${f.lat!=null?`<button data-fa="${i}">Apagar</button>`:''}</div></div>`).join('');
@@ -1594,7 +1633,7 @@ $('areas').onclick=async e=>{
     const outras=((await all('areas'))||[]).filter(o=>o.id!==a);const manter=new Set();outras.forEach(o=>listaTiles(o.b,o.z).forEach(k=>manter.add(k)));
     for(const k of listaTiles(x.b,x.z))if(!manter.has(k))await del('tiles',k);
     for(const r of RAD)if(r.lon>=x.b[0]&&r.lon<=x.b[2]&&r.lat>=x.b[1]&&r.lat<=x.b[3]&&!outras.some(o=>r.lon>=o.b[0]&&r.lon<=o.b[2]&&r.lat>=o.b[1]&&r.lat<=o.b[3]))await del('radars',r.id);
-    await del('areas',a);RAD=await all('radars');desenhaRad();listaAreas();
+    await del('areas',a);localStorage.mrBaseT=0;delete localStorage['mrRadT_'+a];RAD=await all('radars');desenhaRad();listaAreas();
   }
 };
 
