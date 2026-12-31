@@ -74,5 +74,10 @@ try { const c = await curitiba(); console.log('Curitiba:', c.length); novo.ofici
 try { const o = await osm(); console.log('OSM:', o.length); novo.osm = o; novo.osmData = hoje; mudou = true; } catch (e) { console.log('OSM falhou:', e.message); }
 if (!mudou) { console.log('Nada atualizado'); process.exit(0); }
 novo.atualizado = hoje;
+// quantos radares entraram e saíram desde a última lista (para o aviso no celular)
+const dif = (a, b) => { const A = new Set((a || []).map(x => String(x[0]))), B = new Set((b || []).map(x => String(x[0]))); let n = 0, s = 0; B.forEach(x => { if (!A.has(x)) n++; }); A.forEach(x => { if (!B.has(x)) s++; }); return [n, s]; };
+const [on_, os_] = dif(velho.osm, novo.osm), [fn_, fs_] = dif(velho.oficial, novo.oficial);
+novo.mud = { novos: on_ + fn_, sairam: os_ + fs_, de: velho.atualizado || null };
+console.log('mudou', novo.mud);
 fs.writeFileSync(ARQ, JSON.stringify(novo));
 console.log('ok', novo.oficial.length, novo.osm.length);
